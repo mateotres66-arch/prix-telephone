@@ -69,8 +69,23 @@ input.t:focus{background:var(--tile);outline:2px solid var(--ink);outline-offset
 .meta{margin:2px 0 0;color:var(--mut);font-size:14px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .back{display:none;margin:0 0 10px -8px}
-.list{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
-.pane{container-type:inline-size}
+.list{border:1px solid var(--line);border-radius:16px;overflow-x:auto;container-type:inline-size}
+.pane{container:pane/inline-size}
+/* Model sheet: phone prices (condition x storage) on the left, repairs on the right */
+.split{display:grid;grid-template-columns:minmax(370px,1fr) minmax(0,1.9fr);gap:20px;align-items:start}
+.sec h3{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px 4px}
+.thd,.pt{display:grid;grid-template-columns:minmax(160px,1fr) 76px 100px 36px;align-items:center}
+.thd{background:var(--tile);font-size:12.5px;font-weight:600;color:var(--mut)}
+.thd span{padding:10px 12px}
+.thd .r{text-align:right}
+.pt{border-top:1px solid var(--line)}
+.thd+.pt{border-top:0}
+.pt:hover{background:color-mix(in srgb,var(--tile) 55%,transparent)}
+.pt .c.q input{font-weight:600}
+.pt:hover .del{opacity:1}
+.pt>.c,.pt>.del{grid-area:auto!important}
+@container pane (max-width:820px){.split{grid-template-columns:1fr}}
+@container (max-width:420px){.thd,.pt{grid-template-columns:minmax(0,1fr) 64px 88px 32px}.thd span{padding:10px 8px}.pt .c input{padding:0 8px;font-size:14.5px}.pt .c.m input{padding-right:22px}.pt .c.m .cur{right:8px}}
 .phd,.pr{display:grid;grid-template-columns:minmax(200px,1.6fr) 124px minmax(150px,1fr) minmax(130px,1fr) minmax(140px,1.3fr) 44px;align-items:center}
 .phd{background:var(--tile);font-size:12.5px;font-weight:600;color:var(--mut)}
 .phd span{padding:10px 12px}
@@ -115,7 +130,7 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
  .phd{display:none}
  .pr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"p p v x" "q f n n";padding-bottom:6px}
  .c.p{grid-area:p}.c.v{grid-area:v}.c.q{grid-area:q}.c.f{grid-area:f}.c.n{grid-area:n}.del{grid-area:x;opacity:1}
- .c.q input,.c.f input,.c.n input{height:30px;font-size:13px;color:var(--mut)}
+ .pr .c.q input,.pr .c.f input,.pr .c.n input{height:30px;font-size:13px;color:var(--mut)}
 }
 @container (max-width:520px){
  .pr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"p p x" "v q q" "f n n"}
@@ -192,7 +207,7 @@ body>*:not(#printout){display:none!important}
  </aside>
  <main class="pane" id="pane"></main>
 </div>
-<datalist id="dl-reparation"></datalist>
+<datalist id="dl-reparation"></datalist><datalist id="dl-etat"></datalist>
 <div id="printout"></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn">Annuler</button></div>
 <div class="inst" id="pasteBox" hidden role="dialog" aria-labelledby="pasteH">
@@ -319,6 +334,10 @@ function renderSide(){
 
 const field=(r,k,l,cls,extra='')=>`<label class="c ${cls}" data-l="${l}"><input data-k="${k}" value="${esc(r[k])}" aria-label="${l}" autocomplete="off" spellcheck="false"${extra}>${cls.includes('m')?'<span class="cur">€</span>':''}</label>`;
 const priceRow=r=>`<div class="pr" data-id="${esc(r.id)}">${field(r,'reparation','Panne','p',' list="dl-reparation" placeholder="Panne"')}${field(r,'vente','Prix client','m v',' inputmode="decimal" placeholder="Prix client"')}${field(r,'qualite','Qualité','q',' placeholder="Qualité"')}${field(r,'ref','Réf. Utopya','f',' placeholder="Réf. Utopya"')}${field(r,'notes','Notes','n',' placeholder="Notes"')}<button class="del" data-del aria-label="Supprimer ${esc(T(r.reparation)||'cette ligne')}" title="Supprimer">×</button></div>`;
+const isTel=r=>!coll.compare(T(r.reparation),'Téléphone');
+const telRow=r=>`<div class="pt" data-id="${esc(r.id)}">${field(r,'qualite','État','q',' list="dl-etat" placeholder="État"')}${field(r,'notes','Capacité','n',' placeholder="Go"')}${field(r,'vente','Prix','m v',' inputmode="decimal" placeholder="Prix"')}<button class="del" data-del aria-label="Supprimer ${esc(T(r.qualite)||'ce prix')} ${esc(T(r.notes))}" title="Supprimer">×</button></div>`;
+const THEAD='<div class="thd" aria-hidden="true"><span>État</span><span>Capacité</span><span class="r">Prix</span><span></span></div>';
+const metaText=rs=>{const t=rs.filter(isTel),p=rs.filter(r=>!isTel(r)),v=a=>a.filter(r=>T(r.vente)).length;return `${v(t)}/${t.length} prix téléphone · ${v(p)}/${p.length} pannes remplies`};
 const HEAD='<div class="phd" aria-hidden="true"><span>Panne</span><span class="r">Prix client</span><span>Qualité</span><span>Réf. Utopya</span><span>Notes</span><span></span></div>';
 const FOOT=()=>`<div class="foot"><span>Enregistré automatiquement sur ce PC.<button class="lnk" id="bk">Sauvegarder</button><button class="lnk" id="rs">Restaurer</button><button class="lnk" id="logout"${user?'':' hidden'}>Déconnexion</button></span><span class="keys"><kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Ctrl</kbd>+<kbd>N</kbd> nouvelle panne · <kbd>Ctrl</kbd>+<kbd>F</kbd> rechercher</span></div>`;
 const BACK='<button class="btn ghost back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Modèles</button>';
@@ -330,15 +349,20 @@ function renderPane(){
   for(const r of res){const g=T(r.marque)+'\u0001'+T(r.modele);if(g!==k){body+=`<button class="gh" data-open="${esc(g)}">${esc((T(r.marque)+' '+T(r.modele)).trim()||'Sans modèle')}<span>Ouvrir →</span></button>`;k=g}body+=priceRow(r)}
   h=`${BACK}<div class="ph"><div><p class="crumb">Recherche « ${esc(q)} »</p><h2 class="t">${res.length} résultat${res.length>1?'s':''}</h2></div></div>`+(res.length?`<div class="list"><div class="in">${HEAD}${body}</div></div>`:`<div class="empty"><b>Rien trouvé</b>Essaie un autre mot : un modèle (13 pro), une panne (écran) ou un prix (89).</div>`);
  }else if(model!=null){
-  const rs=rows.filter(inModel).sort(tieCmp),f=rs.filter(r=>T(r.vente)).length;
-  h=`${BACK}<div class="ph"><div><p class="crumb">${esc(brand)}</p><input class="t" id="mname" value="${esc(model)}" aria-label="Nom du modèle" title="Clique pour renommer" spellcheck="false"><p class="meta" id="meta">${rs.length} panne${rs.length>1?'s':''} · ${f} prix client rempli${f>1?'s':''}</p></div><div class="acts"><button class="btn ghost" id="delModel">Supprimer le modèle</button><button class="btn pri" id="addPrice">${ICON_PLUS}Ajouter une panne</button></div></div><div class="list"><div class="in">${HEAD}${rs.map(priceRow).join('')}<button class="addrow" id="addPrice2">${ICON_PLUS}Ajouter une panne</button></div></div>`;
+  const rs=rows.filter(inModel).sort(tieCmp);
+  const tel=rs.filter(isTel),pan=rs.filter(r=>!isTel(r));
+  h=`${BACK}<div class="ph"><div><p class="crumb">${esc(brand)}</p><input class="t" id="mname" value="${esc(model)}" aria-label="Nom du modèle" title="Clique pour renommer" spellcheck="false"><p class="meta" id="meta">${metaText(rs)}</p></div><div class="acts"><button class="btn ghost" id="delModel">Supprimer le modèle</button></div></div><div class="split"><section class="sec" aria-label="Prix du téléphone"><h3>Téléphone</h3><div class="list"><div class="in">${THEAD}${tel.map(telRow).join('')}<button class="addrow" id="addTel">${ICON_PLUS}Ajouter un prix</button></div></div></section><section class="sec" aria-label="Pannes"><h3>Pannes</h3><div class="list"><div class="in">${HEAD}${pan.map(priceRow).join('')}<button class="addrow" id="addPrice2">${ICON_PLUS}Ajouter une panne</button></div></div></section></div>`;
  }else h=`<div class="empty"><b>${brand?'Choisis un modèle':'Bienvenue'}</b>${brand?'Clique sur un modèle à gauche pour voir et modifier ses prix.':'Ajoute une marque avec le bouton + à gauche, puis ses modèles.'}</div>`;
  $('pane').innerHTML=h+FOOT();
  $('app').dataset.view=q||view==='pane'?'pane':'list';
 }
-function render(){renderSide();renderPane();$('dl-reparation').innerHTML=[...new Set([...PANNES,...rows.map(r=>T(r.reparation)).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('')}
+function render(){renderSide();renderPane();$('dl-etat').innerHTML=GRADES.map(g=>`<option value="${esc(g)}">`).join('');$('dl-reparation').innerHTML=[...new Set([...PANNES,...rows.map(r=>T(r.reparation)).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('')}
 const focusRow=(id,k)=>{const f=document.querySelector(`#pane [data-id="${id}"] [data-k="${k}"]`);f?.focus();f?.select?.()};
 
+function addTel(){
+ if(model==null)return;
+ push();const r={...blank(),marque:brand,modele:model,reparation:'Téléphone',qualite:GRADES[0]};rows.push(r);save();render();focusRow(r.id,'notes');
+}
 function addPrice(focusKey='reparation'){
  if(model==null)return;
  push();const r={...blank(),marque:brand,modele:model};rows.push(r);save();render();focusRow(r.id,focusKey);
@@ -382,7 +406,7 @@ const rowOf=el=>rows.find(x=>x.id===el.closest('[data-id]')?.dataset.id);
 pane.addEventListener('focusin',e=>{if(e.target.dataset.k)before=JSON.stringify(rows)});
 pane.addEventListener('input',e=>{
  const k=e.target.dataset.k;if(!k)return;const r=rowOf(e.target);r[k]=e.target.value;saveSoon();
- if(k==='vente'){renderSide();const m=$('meta');if(m&&!q){const rs=rows.filter(inModel),f=rs.filter(x=>T(x.vente)).length;m.textContent=`${rs.length} panne${rs.length>1?'s':''} · ${f} prix client rempli${f>1?'s':''}`}}
+ if(k==='vente'){renderSide();const m=$('meta');if(m&&!q)m.textContent=metaText(rows.filter(inModel))}
 });
 pane.addEventListener('change',e=>{
  const t=e.target;
@@ -398,10 +422,10 @@ pane.addEventListener('keydown',e=>{
  const t=e.target;
  if(t.id==='mname'&&e.key==='Enter'){e.preventDefault();t.blur();return}
  const k=t.dataset.k;if(!k||e.isComposing)return;
- const step=d=>{let n=t.closest('.pr');do n=d>0?n.nextElementSibling:n.previousElementSibling;while(n&&!n.matches('.pr'));return n};
+ const row=t.closest('.pr,.pt'),step=d=>{let n=row;do n=d>0?n.nextElementSibling:n.previousElementSibling;while(n&&!n.matches('.pr,.pt'));return n};
  let to=null;
  // Enter on the last line of a model adds a new fault, so a model's prices are typed in a row.
- if(e.key==='Enter'){e.preventDefault();to=step(1);if(!to){t.blur();if(!q)addPrice(k==='reparation'?'reparation':'reparation');return}}
+ if(e.key==='Enter'){e.preventDefault();to=step(1);if(!to){t.blur();if(!q)row.matches('.pt')?addTel():addPrice('reparation');return}}
  else if(e.key==='ArrowDown')to=step(1);
  else if(e.key==='ArrowUp')to=step(-1);
  if(to){e.preventDefault();const f=to.querySelector(`[data-k="${k}"]`);f?.focus();f?.select?.()}
@@ -410,6 +434,7 @@ pane.addEventListener('click',e=>{
  const t=e.target;
  if(t.closest('#back')){view='list';q='';$('q').value='';render();return}
  if(t.closest('#addPrice,#addPrice2'))return addPrice();
+ if(t.closest('#addTel'))return addTel();
  const g=t.closest('[data-open]');if(g){[brand,model]=g.dataset.open.split('\u0001');q='';$('q').value='';view='pane';render();return}
  if(t.closest('#delModel')){const n=rows.filter(inModel).length,name=model;push();rows=rows.filter(r=>!inModel(r));model=null;save();render();toast(`${name} supprimé (${n} prix)`,doUndo);return}
  const d=t.closest('[data-del]');if(d){const r=rowOf(d);push();rows=rows.filter(x=>x!==r);save();render();toast(`${T(r.reparation)||'Ligne vide'} supprimé`,doUndo);return}
