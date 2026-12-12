@@ -1,6 +1,6 @@
 // Offline: network first, always revalidated (so a reload never shows an older version), cached copy when there is no internet.
 // Same-origin only: Supabase calls are never cached.
-const C='prix-telephone-v2',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','supabase.js'];
+const C='prix-telephone-v3',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','supabase.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
