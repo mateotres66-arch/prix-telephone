@@ -9,87 +9,132 @@
 <link rel="icon" href="icon-192.png">
 <title>Prix téléphone et réparation</title>
 <style>
-/* Clone of Fichier clients: same spreadsheet behaviour, rows are prices instead of clients.
-   COLOUR white, ink #121418, soft grey #F5F5F7, one red only for errors. TYPE Segoe UI Variable (offline). */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f12);--ink:light-dark(#121418,#f2f3f5);--mut:light-dark(#6b6f76,#9a9ea6);--tile:light-dark(#f5f5f7,#17191d);--tile2:light-dark(#ebebef,#22252b);--line:light-dark(#e7e7eb,#272a31);--err:light-dark(#c0362c,#ff7a6e)}
+/* VOICE counter tool, calm and fast
+   IDEA a price catalogue: brands and models on the left, the chosen phone's prices on the right
+   COLOUR premium white monochrome: white, ink #121418, soft grey #F5F5F7, red only for errors and negative margins
+   TYPE Segoe UI Variable (system, offline)
+   LAYOUT header / sidebar (search, brand switch, model list) / model sheet. Phone: list then sheet, with a back button */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f12);--ink:light-dark(#121418,#f2f3f5);--mut:light-dark(#6b6f76,#9a9ea6);--tile:light-dark(#f5f5f7,#16181c);--tile2:light-dark(#ebebef,#212329);--line:light-dark(#e7e7eb,#26292f);--err:light-dark(#c0362c,#ff7a6e);--sh:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
-header{padding:22px max(3vw,16px) 14px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
-h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(28px,3.2vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
-.sum{color:var(--mut);margin:6px 0 0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
+.id{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:18px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em}
+.sum{margin:0;color:var(--mut);font-size:13px}
 .sum b{color:var(--ink);font-weight:600}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.search{position:relative}
-.search input{height:44px;width:min(320px,80vw);border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:0 14px 0 38px;font-size:16px}
-.search svg{position:absolute;left:12px;top:13px;width:18px;height:18px;stroke:var(--mut)}
-.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;white-space:nowrap}
+.tools{display:flex;gap:4px;align-items:center}
+.btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn svg{width:17px;height:17px;flex:none}
 .btn:hover{background:var(--tile)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.pri:hover{opacity:.88}
-.btn:disabled{opacity:.4;cursor:default}
-.lnk{border:0;background:none;padding:0;margin-left:10px;cursor:pointer;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.btn.ghost{border-color:transparent;background:none;color:var(--mut)}
+.btn.ghost:hover{background:var(--tile);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default;background:none}
+.lnk{border:0;background:none;padding:0;cursor:pointer;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
 .lnk:hover{color:var(--ink)}
-.alert{margin:0 max(3vw,16px) 12px;padding:12px 16px;border-radius:12px;background:var(--err);color:#fff;font-weight:500}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.segs{padding:0 max(3vw,16px) 12px;display:grid;gap:6px;justify-items:start}
-.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--tile);padding:4px;border-radius:12px;max-width:100%}
-.seg+.seg{margin-left:18px}
-.seg+.seg+.seg{margin-left:36px}
-.seg button{flex:none;border:0;background:none;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;color:var(--mut);font-weight:500}
-.seg button span{margin-left:6px;font-variant-numeric:tabular-nums;opacity:.7}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08),0 2px 8px rgb(0 0 0/.05)}
-main{flex:1;padding:0 max(3vw,16px) 12px;display:flex;flex-direction:column;min-height:320px}
-.wrap{flex:1;overflow:auto;border:1px solid var(--line);border-radius:14px;min-height:300px}
-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1240px}
-th{position:sticky;top:0;z-index:1;background:var(--tile);text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:0;border-bottom:1px solid var(--line)}
-th button{all:unset;display:flex;gap:6px;align-items:center;padding:11px 10px;cursor:pointer;width:100%;box-sizing:border-box}
-th button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-th[aria-sort] button{color:var(--ink)}
-td{border-bottom:1px solid var(--line);padding:0;vertical-align:middle}
-td+td,th+th{border-left:1px solid var(--line)}
-tr:hover td{background:color-mix(in srgb,var(--tile) 60%,transparent)}
-tr.tint,tr.tint td{background:color-mix(in srgb,var(--rc) 18%,var(--bg))}
-tr.tint:hover td{background:color-mix(in srgb,var(--rc) 26%,var(--bg))}
-td.n{width:52px;text-align:center}
-th.c{width:52px}
-th.c button{justify-content:center}
-.cb{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--c,transparent);cursor:pointer;padding:0;vertical-align:middle}
-.cb:hover{border-color:var(--ink)}
-.pal{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;gap:6px;box-shadow:0 8px 30px rgb(0 0 0/.15)}
-.pal button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--c,var(--bg));color:var(--mut);cursor:pointer;padding:0;font-size:18px;line-height:1}
-.pal button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
-td input{border:0;background:transparent;width:100%;padding:10px;font-size:15px;height:42px;border-radius:0}
-td input:focus{outline:2px solid var(--ink);outline-offset:-2px;background:var(--bg)}
-td input.mono{font-variant-numeric:tabular-nums;letter-spacing:.01em;text-align:right}
-td.x{width:1%;white-space:nowrap;text-align:right;padding:0 4px}
-td.x button{width:36px;height:36px;border:0;background:none;border-radius:9px;cursor:pointer;color:var(--mut);font-size:20px;line-height:1}
-td.x button:hover{background:var(--tile2);color:var(--ink)}
-.empty td{padding:40px;text-align:center;color:var(--mut)}
-footer{padding:4px max(3vw,16px) 16px;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+.alert{margin:12px 20px 0;padding:12px 16px;border-radius:12px;background:var(--err);color:#fff;font-weight:500}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0}
+aside{background:var(--tile);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sbox{padding:14px 14px 8px;display:grid;gap:10px}
+.search{position:relative;display:block}
+.search input{height:42px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:0 12px 0 38px;font-size:15px}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;stroke:var(--mut)}
+.brands{display:flex;gap:2px;padding:3px;background:var(--tile2);border-radius:11px;overflow-x:auto}
+.brands button{flex:1 0 auto;border:0;background:none;padding:7px 12px;border-radius:8px;font-weight:500;color:var(--mut);cursor:pointer;font-size:14px}
+.brands button:hover{color:var(--ink)}
+.brands button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:var(--sh)}
+.brands [data-addbrand]{flex:0 0 auto;font-size:18px;line-height:1;padding:5px 10px}
+.mini{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:14px;flex:1 1 120px}
+.models{flex:1;overflow:auto;padding:2px 10px 12px}
+.grp{margin:14px 10px 4px;font-size:12px;font-weight:600;color:var(--mut)}
+.mi{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:none;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left;font-size:14.5px}
+.mi small{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
+.mi:hover{background:var(--tile2)}
+.mi[aria-current=true]{background:var(--bg);box-shadow:var(--sh);font-weight:600}
+.none{margin:16px 10px;color:var(--mut);font-size:14px}
+.sfoot{padding:10px 14px 14px;border-top:1px solid var(--line);display:flex;gap:6px}
+.sfoot .btn{flex:1}
+.pane{overflow:auto;min-height:0;padding:28px clamp(16px,3vw,40px) 24px;display:flex;flex-direction:column}
+.ph{display:flex;justify-content:space-between;align-items:end;gap:14px 20px;flex-wrap:wrap;margin-bottom:20px}
+.crumb{margin:0 0 2px;color:var(--mut);font-size:14px}
+.t{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0}
+input.t{border:0;background:none;padding:0 8px;margin-left:-8px;border-radius:10px;width:min(100%,560px);height:52px}
+input.t:hover{background:var(--tile)}
+input.t:focus{background:var(--tile);outline:2px solid var(--ink);outline-offset:0}
+.meta{margin:2px 0 0;color:var(--mut);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.back{display:none;margin:0 0 10px -8px}
+.list{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+.pane{container-type:inline-size}
+.phd,.pr{display:grid;grid-template-columns:minmax(200px,1.8fr) 124px 108px 88px minmax(100px,1fr) minmax(100px,1fr) minmax(120px,1.2fr) 44px;align-items:center}
+.phd{background:var(--tile);font-size:12.5px;font-weight:600;color:var(--mut)}
+.phd span{padding:10px 12px}
+.phd .r{text-align:right}
+.pr{border-top:1px solid var(--line)}
+.phd+.pr{border-top:0}
+.pr:hover{background:color-mix(in srgb,var(--tile) 55%,transparent)}
+.c{position:relative;display:block}
+.c input{width:100%;height:48px;border:0;background:none;padding:0 12px;font-size:15px;border-radius:0}
+.c input::placeholder{color:color-mix(in srgb,var(--mut) 55%,transparent);font-weight:400;font-size:14px}
+.c input:focus{outline:2px solid var(--ink);outline-offset:-2px;background:var(--bg)}
+.c.p input{font-weight:600}
+.c input::-webkit-calendar-picker-indicator{opacity:0}
+.c input:focus::-webkit-calendar-picker-indicator{opacity:.6}
+.c.m input{text-align:right;font-variant-numeric:tabular-nums;padding-right:28px}
+.c.m .cur{position:absolute;right:13px;top:50%;translate:0 -50%;color:var(--mut);pointer-events:none;font-size:14px}
+.c.m input:placeholder-shown+.cur{opacity:0}
+.c.v input{font-weight:700;font-size:17px}
+.mg{text-align:right;padding:0 12px;color:var(--mut);font-size:13.5px;font-variant-numeric:tabular-nums}
+.mg.neg{color:var(--err)}
+.del{justify-self:center;width:32px;height:32px;border:0;background:none;border-radius:8px;color:var(--mut);cursor:pointer;font-size:20px;line-height:1;opacity:0}
+.pr:hover .del,.del:focus-visible{opacity:1}
+.del:hover{background:var(--tile2);color:var(--ink)}
+.gh{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:var(--tile);padding:11px 12px;font-weight:600;cursor:pointer;text-align:left;font-size:14.5px}
+.gh span{color:var(--mut);font-weight:500;font-size:13px}
+.gh:hover span{color:var(--ink)}
+.addrow{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:13px 12px;color:var(--mut);cursor:pointer;font-weight:500;font-size:14.5px}
+.addrow svg{width:17px;height:17px;flex:none}
+.addrow:hover{color:var(--ink);background:var(--tile)}
+.empty{margin:auto;padding:60px 20px;text-align:center;color:var(--mut);max-width:420px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.foot{margin-top:auto;padding-top:20px;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+.foot .lnk{margin-left:10px}
 kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--tile)}
-.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgb(0 0 0/.18);opacity:0;pointer-events:none;transition:opacity .2s}
+#sync{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgb(0 0 0/.18);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 .toast.on{opacity:1;pointer-events:auto}
 .toast button{border:0;background:color-mix(in srgb,var(--bg) 18%,transparent);color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* Narrow sheet: no sideways scroll. Line 1 = fault and prices, line 2 = details in small type. */
+@container (max-width:900px){
+ .phd{display:none}
+ .pr{grid-template-columns:minmax(110px,1.3fr) minmax(96px,.8fr) minmax(90px,.7fr) minmax(70px,.5fr) 40px;grid-template-areas:"p v a g x" "q f n n n";padding-bottom:6px}
+ .c.p{grid-area:p}.c.v{grid-area:v}.c.a{grid-area:a}.mgc{grid-area:g}.c.q{grid-area:q}.c.f{grid-area:f}.c.n{grid-area:n}.del{grid-area:x;opacity:1}
+ .c.q input,.c.f input,.c.n input{height:30px;font-size:13px;color:var(--mut)}
+}
+@container (max-width:520px){
+ .pr{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"p p x" "v a g" "q f n"}
+ .del{justify-self:end}
+}
+@media(max-width:1100px){.tools .tx{display:none}.tools .btn{padding:0 11px}}
 @media screen and (max-width:760px){
- body{display:block;height:auto}
- .wrap{border:0;overflow:visible}
- table{min-width:0}
- thead{display:none}
- tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:6px;position:relative}
- td,td+td{border:0;display:block}
- td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut);padding:6px 10px 0}
- td input{height:38px;padding:4px 10px 8px;font-size:16px}
- td input.mono{text-align:left}
- td.w{grid-column:1/-1}
- td.n{position:absolute;top:8px;right:48px;width:auto}
- td.n::before,td.x::before{display:none}
- td.x{position:absolute;top:4px;right:4px;width:auto}
- tr:hover td{background:none}
- .empty{display:block;border:0}
+ body{height:auto;min-height:100dvh;display:block}
+ .top{padding:12px 16px}
+ .app{display:block}
+ .app[data-view=pane] aside,.app[data-view=list] .pane{display:none}
+ aside{background:none;border:0}
+ .models{overflow:visible}
+ .mi{padding:12px 10px;font-size:16px}
+ .search input{font-size:16px}
+ .back{display:inline-flex}
+ .pane{padding:16px}
+ .c input{font-size:16px}
+ .foot kbd,.foot .keys{display:none}
 }
 .inst{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:24px}
 .inst .card{max-width:440px;text-align:center;display:grid;justify-items:center;gap:14px}
@@ -97,48 +142,52 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
 .inst h2{font-size:clamp(28px,4vw,36px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 0}
 .inst p{margin:0;color:var(--mut);font-size:16px}
 .inst .how{color:var(--ink)}
-.btn.big{height:52px;padding:0 28px;font-size:17px}
+.btn.big{height:52px;padding:0 28px;font-size:17px;border-radius:12px}
 .inst form.card{width:min(400px,100%)}
 .inst input{height:48px;width:100%;border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:0 14px;font-size:16px}
 .inst .btn.big{width:100%}
-#sync{color:var(--mut)}
 #printout{display:none}
 @media print{
-@page{size:A4 landscape;margin:10mm}
+@page{size:A4 portrait;margin:12mm}
 html,body{height:auto;background:#fff;color:#111;display:block}
 body>*:not(#printout){display:none!important}
 #printout{display:block;font:10pt/1.35 "Segoe UI",system-ui,sans-serif}
-#printout h2{font-size:15pt;margin:0 0 8px}
-#printout table{border-collapse:collapse;width:100%;min-width:0;font-size:9pt;line-height:1.25}
+#printout h2{font-size:16pt;margin:0 0 10px}
+#printout table{border-collapse:collapse;width:100%}
 #printout tr{page-break-inside:avoid}
-#printout tbody td{background:color-mix(in srgb,var(--rc,#fff) 22%,#fff)}
-#printout th,#printout td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:left;vertical-align:top}
-#printout td.r,#printout th.r{text-align:right;white-space:nowrap}
-#printout th{background:#f2f2f2;position:static;color:#111}
+#printout th,#printout td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left}
+#printout .r{text-align:right;white-space:nowrap}
+#printout th{color:#555;font-weight:600;font-size:9pt}
+#printout .g td{background:#f2f2f2;font-weight:700;padding-top:8px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
 </head>
 <body>
-<header>
- <div>
-  <h1>Prix téléphone</h1>
-  <p class="sum"><span id="sum">&nbsp;</span><span id="sync"></span></p>
+<header class="top">
+ <div class="id">
+  <span class="logo" aria-hidden="true">$</span>
+  <div><h1>Prix réparation</h1><p class="sum"><span id="sum"></span><span id="sync"></span></p></div>
  </div>
  <div class="tools">
-  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="iPhone 13 écran, 89,90…" aria-label="Rechercher par marque, modèle, panne ou prix"></label>
-  <button class="btn" id="undo" disabled>Annuler</button>
-  <button class="btn" id="csv">Exporter Excel</button>
-  <button class="btn" id="pdf">Exporter PDF</button>
-  <button class="btn pri" id="add">+ Nouveau prix</button>
+  <button class="btn ghost" id="undo" disabled title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="tx">Annuler</span></button>
+  <button class="btn ghost" id="csv" title="Tous les prix dans un fichier Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="tx">Excel</span></button>
+  <button class="btn ghost" id="pdf" title="Imprimer la grille de prix de la marque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span class="tx">Imprimer</span></button>
  </div>
 </header>
 <div class="alert" id="alert" role="alert" hidden></div>
-<nav class="segs" id="segs" aria-label="Catégories"></nav>
-<datalist id="dl-marque"></datalist><datalist id="dl-modele"></datalist><datalist id="dl-reparation"></datalist>
-<main><div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div></main>
-<footer><span>Enregistré automatiquement sur ce PC.<button class="lnk" id="bk">Sauvegarder</button><button class="lnk" id="rs">Restaurer</button><button class="lnk" id="logout" hidden>Déconnexion</button><input type="file" id="rsf" accept=".json,application/json" hidden></span><span><kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>N</kbd> nouveau prix</span></footer>
-<div class="pal" id="pal" hidden role="menu" aria-label="Choisir une couleur"></div>
+<div class="app" id="app" data-view="list">
+ <aside aria-label="Marques et modèles">
+  <div class="sbox">
+   <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher : 13 pro écran, 89…" aria-label="Rechercher par modèle, panne ou prix" autocomplete="off"></label>
+   <div class="brands" id="brands" role="group" aria-label="Marque"></div>
+  </div>
+  <nav class="models" id="models" aria-label="Modèles"></nav>
+  <div class="sfoot" id="sfoot"></div>
+ </aside>
+ <main class="pane" id="pane"></main>
+</div>
+<datalist id="dl-reparation"></datalist>
 <div id="printout"></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn">Annuler</button></div>
 <div class="inst" id="auth" hidden>
@@ -167,15 +216,11 @@ body>*:not(#printout){display:none!important}
 <script>
 {
 const KEY='prix-tel-v1';
-const COLORS=[['rouge','#e5484d'],['rose','#d6409f'],['orange','#e8590c'],['jaune','#f2d024'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['gris','#8b8d98']];
-const HEX=Object.fromEntries(COLORS);
 const num=v=>parseFloat(String(v??'').replace(/\s/g,'').replace(',','.').replace(/[^\d.-]/g,''))||0;
-const eur=x=>x.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
-const crank=c=>{const i=COLORS.findIndex(x=>x[0]===c);return i<0?99:i};
-// Price columns: numbers typed freely ("89,90"), read with num().
-const COLS=[['marque','Marque',''],['modele','Modèle',''],['reparation','Panne',''],['qualite','Qualité',''],['ref','Réf. Utopya','mono-l'],['achat','Prix achat','mono'],['vente','Prix client','mono'],['notes','Notes','w']];
+const eur=x=>x.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:x%1?2:0});
+// Price columns: numbers typed freely ("89,90"), read with num(). Brand and model come from the sidebar.
+const COLS=[['marque','Marque'],['modele','Modèle'],['reparation','Panne'],['qualite','Qualité'],['ref','Réf. Utopya'],['achat','Prix achat'],['vente','Prix client'],['notes','Notes']];
 const MONEY=['achat','vente'];
-const W={marque:'120px',modele:'180px',reparation:'180px',qualite:'130px',ref:'150px',achat:'110px',vente:'110px',notes:'240px'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -183,14 +228,19 @@ const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const blank=()=>({id:uid(),marque:'',modele:'',reparation:'',qualite:'',ref:'',achat:'',vente:'',notes:'',couleur:''});
 const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
-// Category levels: brand, then model, then fault. "Téléphone" = price of the phone itself.
-const LV=[['marque','Toutes les marques'],['modele','Tous les modèles'],['reparation','Toutes les pannes']];
 const MARQUES=['Apple','Samsung','Xiaomi','Google','Huawei','Oppo','OnePlus','Honor','Motorola','Sony'];
 const PANNES=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière','Caméra avant','Haut-parleur','Micro','Boutons','Face ID','Désoxydation'];
 const prank=p=>{const j=PANNES.findIndex(x=>!coll.compare(x,p));return j<0?99:j};
+const brank=b=>{const j=MARQUES.findIndex(x=>!coll.compare(x,b));return j<0?99:j};
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 // Search text: every column, plus prices written both "89,9" and "89.9".
 const hay=r=>fold(COLS.map(([k])=>r[k]).join(' ')+' '+MONEY.filter(k=>r[k]).map(k=>{const n=String(num(r[k]));return n+' '+n.replace('.',',')}).join(' '));
+// Models follow release order (catalogue order), unknown ones after, by name.
+let MORD=null;
+const mrank=m=>(MORD??=new Map(Object.values(SEED).flatMap(l=>l.split('|')).map((x,i)=>[x,i]))).get(m.trim())??9999;
+const tieCmp=(a,b)=>brank(a.marque)-brank(b.marque)||coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||coll.compare(a.qualite,b.qualite);
+// Sidebar group: "Série S", "iPhone 13"…
+const fam=m=>{let x=m.match(/^Galaxy ([A-Z])\d/i)||m.match(/^Galaxy (Z)\b/i);if(x)return 'Série '+x[1].toUpperCase();x=m.match(/^iPhone (\d+)/i);if(x)return 'iPhone '+x[1];x=m.match(/^iPhone \D+/i);return x?m.replace(/\s*\(.*$/,''):''};
 
 const api={
  load:()=>{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null},
@@ -198,11 +248,12 @@ const api={
 };
 const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 // Unknown fields are kept so a newer version's columns survive an older one.
-const norm=r=>{const b=blank(),o={...b};for(const k in r)if(!(k in b)&&!['supprime','maj','modifie_par'].includes(k))o[k]=r[k];for(const k in b)if(r[k]!=null)o[k]=String(r[k]);if(!HEX[o.couleur])o.couleur='';return o};
+const norm=r=>{const b=blank(),o={...b};for(const k in r)if(!(k in b)&&!['supprime','maj','modifie_par'].includes(k))o[k]=r[k];for(const k in b)if(r[k]!=null)o[k]=String(r[k]);return o};
 const alertMsg=m=>{$('alert').textContent=m;$('alert').hidden=!m};
 navigator.storage?.persist?.().catch(()=>{});
 
-let rows=[],undo=[],cat={marque:'Tous',modele:'Tous',reparation:'Tous'},q='',sort={k:'marque',dir:1},before=null;
+let rows=[],undo=[],q='',before=null;
+let brand=localStorage.getItem('prix-ui-brand')||'',model=localStorage.getItem('prix-ui-model'),adding=null,view='list';
 let saveTimer=null,pending=false,locked=true; // locked until load succeeds: never overwrite data we failed to read
 
 function save(){
@@ -217,92 +268,139 @@ addEventListener('beforeunload',()=>{if(pending)save()});
 function push(snap){undo.push(snap??JSON.stringify(rows));if(undo.length>60)undo.shift();$('undo').disabled=false}
 function doUndo(){if(!undo.length)return;rows=JSON.parse(undo.pop());$('undo').disabled=!undo.length;save();render()}
 
-// Models follow release order (catalogue order), unknown ones after, by name.
-let MORD=null;
-const mrank=m=>(MORD??=new Map(Object.values(SEED).flatMap(l=>l.split('|')).map((x,i)=>[x,i]))).get(m.trim())??9999;
-const tieCmp=(a,b)=>coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||coll.compare(a.qualite,b.qualite);
-function visible(){
- // A search looks through every price, whatever category is open.
- const words=fold(q).split(/\s+/).filter(Boolean);
- const rk=(r,k)=>MONEY.includes(k)?num(r[k]):k==='couleur'?crank(r[k]):k==='reparation'?prank(r[k]).toString().padStart(2,'0')+r[k]:k==='modele'?String(mrank(r[k])).padStart(4,'0')+r[k]:String(r[k]);
- const cmp=(x,y)=>typeof x==='number'?x-y:coll.compare(x,y);
- return rows.filter(r=>words.length?(h=>words.every(w=>h.includes(w)))(hay(r)):LV.every(([k])=>cat[k]==='Tous'||r[k].trim()===cat[k]))
-  .sort((a,b)=>(cmp(rk(a,sort.k),rk(b,sort.k))||tieCmp(a,b))*sort.dir);
+const T=s=>String(s??'').trim();
+const brandsList=()=>{const s=new Set(rows.map(r=>T(r.marque)).filter(Boolean));if(brand)s.add(brand);return [...s].sort((a,b)=>brank(a)-brank(b)||coll.compare(a,b))};
+const modelsOf=b=>{const m=new Map();for(const r of rows){if(T(r.marque)!==b||!T(r.modele))continue;const o=m.get(T(r.modele))||{n:0,f:0};o.n++;if(T(r.vente))o.f++;m.set(T(r.modele),o)}return [...m].sort((x,y)=>mrank(x[0])-mrank(y[0])||coll.compare(x[0],y[0]))};
+const inModel=r=>T(r.marque)===brand&&T(r.modele)===model;
+const results=()=>{const w=fold(q).split(/\s+/).filter(Boolean);return rows.filter(r=>{const h=hay(r);return w.every(x=>h.includes(x))}).sort(tieCmp)};
+
+const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function renderSide(){
+ const bl=brandsList();if(!bl.includes(brand))brand=bl[0]||'';
+ $('brands').innerHTML=bl.map(b=>`<button data-b="${esc(b)}" aria-pressed="${b===brand}">${esc(b)}</button>`).join('')+(adding==='brand'?`<input class="mini" id="newBrand" placeholder="Nom de la marque" aria-label="Nouvelle marque">`:`<button data-addbrand aria-label="Ajouter une marque" title="Ajouter une marque">+</button>`);
+ const ms=modelsOf(brand);
+ if(model!=null&&!ms.some(x=>x[0]===model))model=null;
+ if(model==null&&ms.length&&adding!=='model')model=ms[0][0];
+ let g=null,h='';
+ for(const [m,o] of ms){const f=fam(m);if(f&&f!==g)h+=`<p class="grp">${esc(f)}</p>`;g=f;h+=`<button class="mi" data-m="${esc(m)}" aria-current="${m===model&&!q}"><span>${esc(m)}</span><small title="${o.f} prix client remplis sur ${o.n}">${o.f}/${o.n}</small></button>`}
+ const box=$('models'),st=box.scrollTop;
+ box.innerHTML=h||`<p class="none">${brand?`Aucun modèle ${esc(brand)} pour l'instant.`:'Aucune marque. Ajoute la première avec le bouton +.'}</p>`;
+ box.scrollTop=st;
+ $('sfoot').innerHTML=adding==='model'?`<input class="mini" id="newModel" placeholder="Nom du modèle, puis Entrée" aria-label="Nouveau modèle ${esc(brand)}">`:`<button class="btn" id="addModel"${brand?'':' disabled'}>${ICON_PLUS}Ajouter un modèle</button>`;
+ const filled=rows.filter(r=>T(r.vente)).length,nm=new Set(rows.filter(r=>T(r.modele)).map(r=>fold(r.marque+' '+r.modele))).size;
+ $('sum').innerHTML=`<b>${nm}</b> modèle${nm>1?'s':''} · <b>${filled}</b>/${rows.length} prix remplis`;
+ try{localStorage.setItem('prix-ui-brand',brand);model==null?localStorage.removeItem('prix-ui-model'):localStorage.setItem('prix-ui-model',model)}catch(e){}
 }
 
-function cell(r,[k,l,c]){
- const v=r[k]??'';
- const im=MONEY.includes(k)?' inputmode="decimal" placeholder="€"':LV.some(x=>x[0]===k)?` list="dl-${k}"`:'';
- return `<td data-l="${l}" class="${c==='w'?'w':''}"><input data-k="${k}" class="${c==='mono'?'mono':''}" value="${esc(v)}"${im} aria-label="${l}" autocomplete="off" spellcheck="false"></td>`;
-}
+const marge=r=>{if(!T(r.achat)||!T(r.vente))return '';const m=num(r.vente)-num(r.achat);return `<span class="mg${m<0?' neg':''}">${m>0?'+':''}${eur(m)}</span>`};
+const field=(r,k,l,cls,extra='')=>`<label class="c ${cls}" data-l="${l}"><input data-k="${k}" value="${esc(r[k])}" aria-label="${l}" autocomplete="off" spellcheck="false"${extra}>${cls.includes('m')?'<span class="cur">€</span>':''}</label>`;
+const priceRow=r=>`<div class="pr" data-id="${esc(r.id)}">${field(r,'reparation','Panne','p',' list="dl-reparation" placeholder="Panne"')}${field(r,'vente','Prix client','m v',' inputmode="decimal" placeholder="Prix client"')}${field(r,'achat','Prix achat','m a',' inputmode="decimal" placeholder="Achat"')}<div class="mgc" data-l="Marge">${marge(r)}</div>${field(r,'qualite','Qualité','q',' placeholder="Qualité"')}${field(r,'ref','Réf. Utopya','f',' placeholder="Réf. Utopya"')}${field(r,'notes','Notes','n',' placeholder="Notes"')}<button class="del" data-del aria-label="Supprimer ${esc(T(r.reparation)||'cette ligne')}" title="Supprimer">×</button></div>`;
+const HEAD='<div class="phd" aria-hidden="true"><span>Panne</span><span class="r">Prix client</span><span class="r">Achat</span><span class="r">Marge</span><span>Qualité</span><span>Réf. Utopya</span><span>Notes</span><span></span></div>';
+const FOOT=()=>`<div class="foot"><span>Enregistré automatiquement sur ce PC.<button class="lnk" id="bk">Sauvegarder</button><button class="lnk" id="rs">Restaurer</button><button class="lnk" id="logout"${user?'':' hidden'}>Déconnexion</button></span><span class="keys"><kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Ctrl</kbd>+<kbd>N</kbd> nouvelle panne · <kbd>Ctrl</kbd>+<kbd>F</kbd> rechercher</span></div>`;
+const BACK='<button class="btn ghost back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Modèles</button>';
 
-function render(){
- counts();const v=visible();
- $('head').innerHTML=`<th class="c"${sort.k==='couleur'?` aria-sort="${sort.dir>0?'ascending':'descending'}"`:''}><button data-sort="couleur" aria-label="Trier par couleur" title="Trier par couleur">●${sort.k==='couleur'?(sort.dir>0?' ↑':' ↓'):''}</button></th>`+COLS.map(([k,l])=>`<th style="width:${W[k]}"${sort.k===k?` aria-sort="${sort.dir>0?'ascending':'descending'}"`:''}><button data-sort="${k}">${l}${sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</button></th>`).join('')+'<th aria-label="Supprimer"></th>';
- $('body').innerHTML=v.length?v.map(r=>`<tr data-id="${esc(r.id)}"${HEX[r.couleur]?` class="tint" style="--rc:${HEX[r.couleur]}"`:''}><td class="n"><button class="cb" data-color style="--c:${HEX[r.couleur]||'transparent'}" aria-label="Couleur : ${esc(r.couleur||'aucune')}" title="Choisir une couleur"></button></td>${COLS.map(c=>cell(r,c)).join('')}<td class="x"><button data-del aria-label="Supprimer ${esc((r.modele+' '+r.reparation).trim()||'cette ligne')}">×</button></td></tr>`).join('')
-  :`<tr class="empty"><td colspan="${COLS.length+2}">${q?`Aucun prix trouvé pour « ${esc(q)} ».`:rows.length?'Aucun prix dans cette catégorie.':'Aucun prix. Clique sur « Nouveau prix » pour commencer.'}</td></tr>`;
+function renderPane(){
+ let h;
+ if(q){
+  const res=results();let k=null,body='';
+  for(const r of res){const g=T(r.marque)+'\u0001'+T(r.modele);if(g!==k){body+=`<button class="gh" data-open="${esc(g)}">${esc((T(r.marque)+' '+T(r.modele)).trim()||'Sans modèle')}<span>Ouvrir →</span></button>`;k=g}body+=priceRow(r)}
+  h=`${BACK}<div class="ph"><div><p class="crumb">Recherche « ${esc(q)} »</p><h2 class="t">${res.length} résultat${res.length>1?'s':''}</h2></div></div>`+(res.length?`<div class="list"><div class="in">${HEAD}${body}</div></div>`:`<div class="empty"><b>Rien trouvé</b>Essaie un autre mot : un modèle (13 pro), une panne (écran) ou un prix (89).</div>`);
+ }else if(model!=null){
+  const rs=rows.filter(inModel).sort(tieCmp),f=rs.filter(r=>T(r.vente)).length;
+  h=`${BACK}<div class="ph"><div><p class="crumb">${esc(brand)}</p><input class="t" id="mname" value="${esc(model)}" aria-label="Nom du modèle" title="Clique pour renommer" spellcheck="false"><p class="meta" id="meta">${rs.length} panne${rs.length>1?'s':''} · ${f} prix client rempli${f>1?'s':''}</p></div><div class="acts"><button class="btn ghost" id="delModel">Supprimer le modèle</button><button class="btn pri" id="addPrice">${ICON_PLUS}Ajouter une panne</button></div></div><div class="list"><div class="in">${HEAD}${rs.map(priceRow).join('')}<button class="addrow" id="addPrice2">${ICON_PLUS}Ajouter une panne</button></div></div>`;
+ }else h=`<div class="empty"><b>${brand?'Choisis un modèle':'Bienvenue'}</b>${brand?'Clique sur un modèle à gauche pour voir et modifier ses prix.':'Ajoute une marque avec le bouton + à gauche, puis ses modèles.'}</div>`;
+ $('pane').innerHTML=h+FOOT();
+ $('app').dataset.view=q||view==='pane'?'pane':'list';
 }
+function render(){renderSide();renderPane();$('dl-reparation').innerHTML=[...new Set([...PANNES,...rows.map(r=>T(r.reparation)).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('')}
+const focusRow=(id,k)=>{const f=document.querySelector(`#pane [data-id="${id}"] [data-k="${k}"]`);f?.focus();f?.select?.()};
 
-// Category rows: brands, then the models of the chosen brand, then the faults of the chosen model.
-function counts(){
- let sub=rows,html='',open=true;
- for(const [k,all] of LV){
-  if(!open){cat[k]='Tous';continue}
-  const c={};sub.forEach(r=>{const v=r[k].trim();if(v)c[v]=(c[v]||0)+1});
-  if(!c[cat[k]])cat[k]='Tous';
-  const keys=Object.keys(c).sort(k==='reparation'?(a,b)=>prank(a)-prank(b)||coll.compare(a,b):k==='modele'?(a,b)=>mrank(a)-mrank(b)||coll.compare(a,b):coll.compare);
-  html+=`<div class="seg" role="group" aria-label="${all}" data-lv="${k}">${['Tous',...keys].map(s=>`<button data-f="${esc(s)}" aria-pressed="${s===cat[k]}">${s==='Tous'?all:esc(s)}<span>${s==='Tous'?sub.length:c[s]}</span></button>`).join('')}</div>`;
-  if(cat[k]==='Tous')open=false;else sub=sub.filter(r=>r[k].trim()===cat[k]);
- }
- $('segs').innerHTML=html;
- const opts=(k,extra)=>[...new Set([...extra,...rows.map(r=>r[k].trim()).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('');
- $('dl-marque').innerHTML=opts('marque',MARQUES);$('dl-modele').innerHTML=opts('modele',[]);$('dl-reparation').innerHTML=opts('reparation',PANNES);
- const brands=new Set(rows.map(r=>r.marque.trim()).filter(Boolean));
- const models=new Set(rows.filter(r=>r.modele.trim()).map(r=>(r.marque+' '+r.modele).trim().toLowerCase())).size;
- $('sum').innerHTML=`<b>${rows.length}</b> prix · <b>${models}</b> modèle${models>1?'s':''} · <b>${brands.size}</b> marque${brands.size>1?'s':''}`;
+function addPrice(focusKey='reparation'){
+ if(model==null)return;
+ push();const r={...blank(),marque:brand,modele:model};rows.push(r);save();render();focusRow(r.id,focusKey);
 }
-
-// A new price starts in the open category; if it no longer fits, the categories it leaves are reset so it stays in view.
-function addRow(focusKey,init){
- push();const r={...blank(),...Object.fromEntries(LV.filter(([k])=>cat[k]!=='Tous').map(([k])=>[k,cat[k]])),...init};rows.push(r);
- let off=false;for(const [k] of LV)if(off||(cat[k]!=='Tous'&&r[k].trim()!==cat[k])){off=true;cat[k]='Tous'}
- q='';$('q').value='';save();render();
- focusKey??=(LV.find(([k])=>!r[k])||['achat'])[0];
- document.querySelector(`tr[data-id="${r.id}"] [data-k="${focusKey}"]`)?.focus();
+function addModel(name){
+ name=T(name);adding=null;if(!name){render();return}
+ if(!modelsOf(brand).some(x=>x[0]===name)){push();for(const p of SEED_P)rows.push({...blank(),marque:brand,modele:name,reparation:p});save()}
+ model=name;q='';$('q').value='';view='pane';render();
+ document.querySelector('#pane [data-k=vente]')?.focus();
 }
 
 let tt;
 function toast(msg,act){$('tmsg').textContent=msg;$('tbtn').style.display=act?'':'none';$('tbtn').onclick=()=>{act&&act();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 
-const body=$('body');
-const rowOf=el=>rows.find(x=>x.id===el.closest('tr').dataset.id);
-body.addEventListener('focusin',e=>{if(e.target.dataset.k)before=JSON.stringify(rows)});
-body.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;rowOf(e.target)[k]=e.target.value;saveSoon()});
-body.addEventListener('change',e=>{
- const k=e.target.dataset.k;if(!k)return;
- if(LV.some(x=>x[0]===k))counts();
- if(before&&before!==JSON.stringify(rows))push(before);before=JSON.stringify(rows);save();
+// Sidebar
+$('brands').addEventListener('click',e=>{
+ const b=e.target.closest('[data-b]');
+ if(b){brand=b.dataset.b;model=null;adding=null;q='';$('q').value='';render();return}
+ if(e.target.closest('[data-addbrand]')){adding='brand';renderSide();$('newBrand').focus()}
 });
-body.addEventListener('keydown',e=>{
- const t=e.target,k=t.dataset.k;if(!k||e.isComposing)return;
- const tr=t.closest('tr');let to=null;
- // Enter on the last line starts a new one for the same phone, so a model's repairs are typed in a row.
- if(e.key==='Enter'){e.preventDefault();t.blur();to=tr.nextElementSibling;if(!to){const r=rowOf(t);addRow(k==='marque'||k==='modele'?undefined:k,{marque:r.marque,modele:r.modele});return}}
- else if(e.key==='ArrowDown')to=tr.nextElementSibling;
- else if(e.key==='ArrowUp')to=tr.previousElementSibling;
+$('models').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;model=b.dataset.m;q='';$('q').value='';view='pane';render();$('pane').scrollTop=0;scrollTo(0,0)});
+$('sfoot').addEventListener('click',e=>{if(e.target.closest('#addModel')){adding='model';renderSide();$('newModel').focus()}});
+// Inline "new brand" / "new model" fields: Enter adds, Escape or leaving cancels.
+document.addEventListener('keydown',e=>{
+ if(e.target.id==='newBrand'||e.target.id==='newModel'){
+  if(e.key==='Escape'){adding=null;renderSide();return}
+  if(e.key!=='Enter')return;e.preventDefault();
+  const v=T(e.target.value);
+  if(e.target.id==='newModel')return addModel(v);
+  adding=null;if(!v){renderSide();return}
+  const ex=brandsList().find(b=>!coll.compare(b,v));brand=ex||v;model=null;
+  if(!ex)adding='model';render();if(adding)$('newModel').focus();
+ }
+});
+document.addEventListener('focusout',e=>{if((e.target.id==='newBrand'||e.target.id==='newModel')&&!T(e.target.value))setTimeout(()=>{if(adding&&!document.activeElement?.classList.contains('mini')){adding=null;renderSide()}})});
+$('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+
+// Model sheet
+const pane=$('pane');
+const rowOf=el=>rows.find(x=>x.id===el.closest('[data-id]')?.dataset.id);
+pane.addEventListener('focusin',e=>{if(e.target.dataset.k)before=JSON.stringify(rows)});
+pane.addEventListener('input',e=>{
+ const k=e.target.dataset.k;if(!k)return;const r=rowOf(e.target);r[k]=e.target.value;saveSoon();
+ if(MONEY.includes(k))e.target.closest('.pr').querySelector('.mgc').innerHTML=marge(r);
+ if(k==='vente'){renderSide();const m=$('meta');if(m&&!q){const rs=rows.filter(inModel),f=rs.filter(x=>T(x.vente)).length;m.textContent=`${rs.length} panne${rs.length>1?'s':''} · ${f} prix client rempli${f>1?'s':''}`}}
+});
+pane.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='mname'){
+  const v=T(t.value);if(!v||v===model){t.value=model;return}
+  push();rows.forEach(r=>{if(inModel(r))r.modele=v});model=v;save();render();toast(`Modèle renommé en ${v}`,doUndo);return;
+ }
+ if(!t.dataset.k)return;
+ if(before&&before!==JSON.stringify(rows))push(before);before=JSON.stringify(rows);save();
+ if(t.dataset.k==='vente')renderSide();
+});
+pane.addEventListener('keydown',e=>{
+ const t=e.target;
+ if(t.id==='mname'&&e.key==='Enter'){e.preventDefault();t.blur();return}
+ const k=t.dataset.k;if(!k||e.isComposing)return;
+ const step=d=>{let n=t.closest('.pr');do n=d>0?n.nextElementSibling:n.previousElementSibling;while(n&&!n.matches('.pr'));return n};
+ let to=null;
+ // Enter on the last line of a model adds a new fault, so a model's prices are typed in a row.
+ if(e.key==='Enter'){e.preventDefault();to=step(1);if(!to){t.blur();if(!q)addPrice(k==='reparation'?'reparation':'reparation');return}}
+ else if(e.key==='ArrowDown')to=step(1);
+ else if(e.key==='ArrowUp')to=step(-1);
  if(to){e.preventDefault();const f=to.querySelector(`[data-k="${k}"]`);f?.focus();f?.select?.()}
 });
-body.addEventListener('click',e=>{
- const b=e.target.closest('[data-del]');if(!b)return;
- const r=rowOf(b);
- push();rows=rows.filter(x=>x!==r);save();render();
- toast(`${(r.modele+' '+r.reparation).trim()||'Ligne vide'} supprimé`,doUndo);
+pane.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.closest('#back')){view='list';q='';$('q').value='';render();return}
+ if(t.closest('#addPrice,#addPrice2'))return addPrice();
+ const g=t.closest('[data-open]');if(g){[brand,model]=g.dataset.open.split('\u0001');q='';$('q').value='';view='pane';render();return}
+ if(t.closest('#delModel')){const n=rows.filter(inModel).length,name=model;push();rows=rows.filter(r=>!inModel(r));model=null;save();render();toast(`${name} supprimé (${n} prix)`,doUndo);return}
+ const d=t.closest('[data-del]');if(d){const r=rowOf(d);push();rows=rows.filter(x=>x!==r);save();render();toast(`${T(r.reparation)||'Ligne vide'} supprimé`,doUndo);return}
+ if(t.closest('#bk')){dl(`prix-telephone-sauvegarde-${dayStr()}.json`,JSON.stringify(rows,null,1),'application/json');toast('Sauvegarde téléchargée');return}
+ if(t.closest('#rs'))return $('rsf').click();
+ if(t.closest('#logout'))return logout();
 });
-$('head').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
-$('segs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const lv=b.closest('[data-lv]').dataset.lv;cat[lv]=b.dataset.f;q='';$('q').value='';render()});
-$('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
-$('add').addEventListener('click',()=>addRow());
 $('undo').addEventListener('click',doUndo);
+document.addEventListener('keydown',e=>{
+ const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName),c=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
+ if(c&&key==='z'&&!inField){e.preventDefault();doUndo()}
+ if(c&&key==='f'){e.preventDefault();$('q').focus();$('q').select()}
+ if(c&&key==='n'){e.preventDefault();model!=null&&!q?addPrice():$('addModel')?.click()}
+});
 // Minimal .xlsx writer (stored zip + inline strings, no library). Inline strings are never formulas, so cell text cannot inject one.
 const crcT=[...Array(256)].map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});
 const crc32=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return ~c>>>0};
@@ -319,16 +417,15 @@ function zipBlob(files){
  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
  return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-const tintHex=(h,p)=>[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*p+255*(1-p)).toString(16).padStart(2,'0')).join('').toUpperCase();
 function xlsxBlob(list){
  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
- const head=[...COLS.map(c=>c[1]),'Couleur'],L=i=>String.fromCharCode(65+i);
+ const head=[...COLS.map(c=>c[1]),'Marge'],L=i=>String.fromCharCode(65+i);
  const S=(ref,v,s)=>`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`,N=(ref,v,s)=>`<c r="${ref}" s="${s}"><v>${v}</v></c>`;
- const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="${3+COLORS.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill>${COLORS.map(([,h])=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${tintHex(h,.28)}"/></patternFill></fill>`).join('')}</fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FFD0D0D0"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="${3+COLORS.length}"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"/>${COLORS.map((_,i)=>`<xf fillId="${3+i}" borderId="1" applyFill="1" applyBorder="1"/>`).join('')}</cellXfs></styleSheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FFD0D0D0"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"/></cellXfs></styleSheet>`;
  const out=[`<row r="1">${head.map((h,i)=>S(L(i)+1,h,1)).join('')}</row>`];
- list.forEach((r,j)=>{const n=j+2,ci=COLORS.findIndex(c=>c[0]===r.couleur),s=ci<0?2:3+ci;
-  out.push(`<row r="${n}">${COLS.map(([k],i)=>MONEY.includes(k)&&num(r[k])?N(L(i)+n,num(r[k]),s):S(L(i)+n,r[k],s)).join('')}${S(L(COLS.length)+n,r.couleur,s)}</row>`)});
- const W=[14,22,22,16,18,12,12,30,10];
+ list.forEach((r,j)=>{const n=j+2;
+  out.push(`<row r="${n}">${COLS.map(([k],i)=>MONEY.includes(k)&&T(r[k])?N(L(i)+n,num(r[k]),2):S(L(i)+n,r[k],2)).join('')}${T(r.achat)&&T(r.vente)?N(L(COLS.length)+n,+(num(r.vente)-num(r.achat)).toFixed(2),2):S(L(COLS.length)+n,'',2)}</row>`)});
+ const W=[12,22,22,14,16,12,12,30,10];
  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((_,i)=>`<col min="${i+1}" max="${i+1}" width="${W[i]||14}" customWidth="1"/>`).join('')}</cols><sheetData>${out.join('')}</sheetData></worksheet>`;
  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
  return zipBlob([
@@ -339,43 +436,19 @@ function xlsxBlob(list){
   ['xl/styles.xml',styles],
   ['xl/worksheets/sheet1.xml',sheet]]);
 }
-$('csv').addEventListener('click',()=>{const v=visible();dl(`prix-${dayStr()}.xlsx`,xlsxBlob(v));toast(`${v.length} prix exporté${v.length>1?'s':''} dans Excel`)});
+$('csv').addEventListener('click',()=>{const v=[...rows].sort(tieCmp);dl(`prix-${dayStr()}.xlsx`,xlsxBlob(v));toast(`${v.length} prix exportés dans Excel`)});
+// Printed price sheet: the search results, or the whole brand, one block per model.
 $('pdf').addEventListener('click',()=>{
- const v=visible();
- $('printout').innerHTML=`<h2>Prix téléphone${q?' · recherche « '+esc(q)+' »':LV.filter(([k])=>cat[k]!=='Tous').map(([k])=>' · '+esc(cat[k])).join('')} · ${new Date().toLocaleDateString('fr-FR')} · ${v.length} prix</h2><table><thead><tr>${COLS.map(([k,l])=>`<th${MONEY.includes(k)?' class="r"':''}>${l}</th>`).join('')}</tr></thead><tbody>${v.map(r=>`<tr${HEX[r.couleur]?` style="--rc:${HEX[r.couleur]}"`:''}>${COLS.map(([k])=>MONEY.includes(k)?`<td class="r">${r[k]?eur(num(r[k])):''}</td>`:`<td>${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const v=q?results():rows.filter(r=>T(r.marque)===brand).sort(tieCmp);let k=null,b='';
+ for(const r of v){const g=T(r.marque)+' '+T(r.modele);if(g!==k){b+=`<tr class="g"><td colspan="4">${esc(g)}</td></tr>`;k=g}b+=`<tr><td>${esc(r.reparation)}</td><td>${esc(r.qualite)}</td><td class="r">${T(r.achat)?eur(num(r.achat)):''}</td><td class="r"><b>${T(r.vente)?eur(num(r.vente)):''}</b></td></tr>`}
+ $('printout').innerHTML=`<h2>Tarifs ${q?'· recherche « '+esc(q)+' »':esc(brand)} · ${new Date().toLocaleDateString('fr-FR')}</h2><table><thead><tr><th>Panne</th><th>Qualité</th><th class="r">Achat</th><th class="r">Prix client</th></tr></thead><tbody>${b}</tbody></table>`;
  try{print()}catch(e){toast("Impression impossible dans ce navigateur")}
 });
-$('bk').addEventListener('click',()=>{dl(`prix-telephone-sauvegarde-${dayStr()}.json`,JSON.stringify(rows,null,1),'application/json');toast('Sauvegarde téléchargée')});
-$('rs').addEventListener('click',()=>$('rsf').click());
-$('rsf').addEventListener('change',async e=>{
+const rsf=document.createElement('input');rsf.type='file';rsf.id='rsf';rsf.accept='.json,application/json';rsf.hidden=true;document.body.append(rsf);
+rsf.addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;push();const m=new Map(rows.map(r=>[r.id,r]));d.filter(r=>r&&typeof r==='object').map(norm).forEach(r=>m.set(r.id,r));rows=[...m.values()];locked=false;alertMsg('');save();render();toast(`${rows.length} prix restaurés`,doUndo)}
  catch(err){toast("Ce fichier n'est pas une sauvegarde valide")}
-});
-// Colour tag: dot button in the first column opens a small palette.
-let palId=null;const pal=$('pal');
-pal.innerHTML=COLORS.map(([n,h])=>`<button data-c="${n}" style="--c:${h}" aria-label="${n}" title="${n}"></button>`).join('')+'<button data-c="" aria-label="Aucune couleur" title="Aucune couleur">×</button>';
-body.addEventListener('click',e=>{
- const b=e.target.closest('[data-color]');if(!b)return;
- palId=b.closest('tr').dataset.id;const r=rows.find(x=>x.id===palId);
- pal.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===(r?.couleur||'')));
- pal.hidden=false;const q=b.getBoundingClientRect();
- pal.style.left=Math.max(8,Math.min(q.left,innerWidth-pal.offsetWidth-8))+'px';
- pal.style.top=(q.bottom+pal.offsetHeight+8>innerHeight?q.top-pal.offsetHeight-6:q.bottom+6)+'px';
- pal.querySelector('[aria-pressed=true]')?.focus();
-});
-pal.addEventListener('click',e=>{
- const b=e.target.closest('[data-c]');if(!b)return;
- const r=rows.find(x=>x.id===palId);pal.hidden=true;if(!r||r.couleur===b.dataset.c)return;
- push();r.couleur=b.dataset.c;save();render();
-});
-document.addEventListener('click',e=>{if(!pal.hidden&&!pal.contains(e.target)&&!e.target.closest('[data-color]'))pal.hidden=true});
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape')pal.hidden=true;
- const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();doUndo()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('q').focus()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){e.preventDefault();addRow()}
 });
 
 // ---- Synchro Supabase : une liste partagée entre les comptes autorisés (table public.autorises) ----
@@ -400,8 +473,8 @@ function applyRemote(s){
  else{const n=norm(s);if(i<0||JSON.stringify(pick(rows[i]))!==JSON.stringify(pick(n)))touched=true;if(i>=0)rows[i]=n;else rows.push(n);base[s.id]=JSON.stringify(pick(n))}
  return true;
 }
-const rerender=()=>{if($('body').contains(document.activeElement)){deferRender=true;counts()}else render()};
-$('body').addEventListener('focusout',()=>setTimeout(()=>{if(deferRender&&!$('body').contains(document.activeElement)){deferRender=false;render()}}));
+const rerender=()=>{if($('pane').contains(document.activeElement)){deferRender=true;renderSide()}else render()};
+$('pane').addEventListener('focusout',()=>setTimeout(()=>{if(deferRender&&!$('pane').contains(document.activeElement)){deferRender=false;render()}}));
 function schedulePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(upload,700)}
 async function upload(){
  if(!user||locked)return;
@@ -434,7 +507,7 @@ async function resync(){
 }
 async function connected(u){
  if(user?.id===u.id)return;
- user=u;$('auth').hidden=true;$('logout').hidden=false;syncState('connexion…');
+ user=u;$('auth').hidden=true;if($('logout'))$('logout').hidden=false;syncState('connexion…');
  sb.channel('prix').on('postgres_changes',{event:'*',schema:'public',table:'prix'},p=>{
   if(p.new?.id&&applyRemote(p.new)){dropUndo();lsSet('prix-base',base);try{api.save(rows)}catch(e){}rerender()}
  }).subscribe();
@@ -462,7 +535,7 @@ $('authUp').addEventListener('click',async()=>{
  if(error)authMsg('Création impossible : '+error.message);
  else if(!data.session)authMsg("Compte créé. Ouvre l'email reçu et clique sur le lien de confirmation, puis reviens te connecter ici.");
 });
-$('logout').addEventListener('click',async()=>{await sb?.auth.signOut();location.reload()});
+async function logout(){await sb?.auth.signOut();location.reload()}
 
 try{const d=api.load();rows=Array.isArray(d)?d.filter(r=>r&&typeof r==='object').map(norm):[];locked=false}
 catch(e){rows=[];alertMsg('Lecture des données impossible : rien ne sera enregistré. Utilise « Restaurer » avec ta dernière sauvegarde.')}
