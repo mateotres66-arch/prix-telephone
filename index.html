@@ -232,7 +232,8 @@ const blank=()=>({id:uid(),marque:'',modele:'',reparation:'',qualite:'',ref:'',a
 const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
 const MARQUES=['Apple','Samsung','Xiaomi','Google','Huawei','Oppo','OnePlus','Honor','Motorola','Sony'];
 const PANNES=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière','Caméra avant','Lentille caméra arrière','Haut-parleur','Écouteur interne','Micro','Bouton power','Bouton volume','Bouton home','Boutons','Vibreur','Lecteur SIM','Face ID','Micro-soudure Face ID','Micro-soudure FPC','Désoxydation','Récupération de données','Extraction de données','Restauration usine'];
-const GRADES=['Parfait','Bon état (AB)','État correct (B/C)'];
+// Labels chosen by Mateo (typed by him on one model, applied to all).
+const GRADES=['PARFAIT / AB','BONNE ETATS / B','État correct /BC'];
 const QUAL=[...GRADES,'Original','Premium','Eco'];
 const qrank=x=>{const j=QUAL.findIndex(y=>!coll.compare(y,x));return j<0?9:j};
 const prank=p=>{const j=PANNES.findIndex(x=>!coll.compare(x,p));return j<0?99:j};
@@ -589,6 +590,12 @@ if(!locked&&window.UTOPYA&&+(localStorage.getItem('prix-refs')||0)<1){
  for(const l of window.UTOPYA.trim().split('\n')){const [b,m,pa,q,ref]=l.split('|');M.set(key(b,m,pa,q),ref)}
  for(const r of rows)if(!T(r.ref)){const ref=M.get(key(r.marque,r.modele,r.reparation,r.qualite));if(ref)r.ref=ref}
  save();try{localStorage.setItem('prix-refs','1')}catch(e){}
+}
+// v2: the first labels (Parfait / Bon état (AB) / État correct (B/C)) become Mateo's labels on every phone.
+if(!locked&&+(localStorage.getItem('prix-grades')||0)<2){
+ const OLD={'parfait':0,'bon etat (ab)':1,'etat correct (b/c)':2};
+ for(const r of rows)if(!coll.compare(T(r.reparation),'Téléphone')){const i=OLD[fold(T(r.qualite))];if(i!=null)r.qualite=GRADES[i]}
+ save();try{localStorage.setItem('prix-grades','2')}catch(e){}
 }
 render();
 startSync();
