@@ -213,6 +213,7 @@ body>*:not(#printout){display:none!important}
  </div>
 </div>
 <script src="supabase.js"></script>
+<script src="catalogue.js"></script>
 <script>
 {
 const KEY='prix-tel-v1';
@@ -229,18 +230,18 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const blank=()=>({id:uid(),marque:'',modele:'',reparation:'',qualite:'',ref:'',achat:'',vente:'',notes:'',couleur:''});
 const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
 const MARQUES=['Apple','Samsung','Xiaomi','Google','Huawei','Oppo','OnePlus','Honor','Motorola','Sony'];
-const PANNES=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière','Caméra avant','Haut-parleur','Micro','Boutons','Face ID','Désoxydation'];
+const PANNES=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière','Caméra avant','Lentille caméra arrière','Haut-parleur','Écouteur interne','Micro','Bouton power','Bouton volume','Bouton home','Boutons','Vibreur','Lecteur SIM','Face ID','Micro-soudure Face ID','Micro-soudure FPC','Désoxydation','Récupération de données','Extraction de données','Restauration usine'];
+const QUAL=['Original','Premium','Eco'];
+const qrank=x=>{const j=QUAL.findIndex(y=>!coll.compare(y,x));return j<0?9:j};
 const prank=p=>{const j=PANNES.findIndex(x=>!coll.compare(x,p));return j<0?99:j};
 const brank=b=>{const j=MARQUES.findIndex(x=>!coll.compare(x,b));return j<0?99:j};
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-// Search text: every column, plus prices written both "89,9" and "89.9".
-const hay=r=>fold(COLS.map(([k])=>r[k]).join(' ')+' '+MONEY.filter(k=>r[k]).map(k=>{const n=String(num(r[k]));return n+' '+n.replace('.',',')}).join(' '));
 // Models follow release order (catalogue order), unknown ones after, by name.
 let MORD=null;
 const mrank=m=>(MORD??=new Map(Object.values(SEED).flatMap(l=>l.split('|')).map((x,i)=>[x,i]))).get(m.trim())??9999;
-const tieCmp=(a,b)=>brank(a.marque)-brank(b.marque)||coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||coll.compare(a.qualite,b.qualite);
+const tieCmp=(a,b)=>brank(a.marque)-brank(b.marque)||coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||qrank(a.qualite)-qrank(b.qualite)||coll.compare(a.qualite,b.qualite);
 // Sidebar group: "Série S", "iPhone 13"…
-const fam=m=>{let x=m.match(/^Galaxy ([A-Z])\d/i)||m.match(/^Galaxy (Z)\b/i);if(x)return 'Série '+x[1].toUpperCase();x=m.match(/^iPhone (\d+)/i);if(x)return 'iPhone '+x[1];x=m.match(/^iPhone \D+/i);return x?m.replace(/\s*\(.*$/,''):''};
+const fam=m=>{if(/^Galaxy Note/i.test(m))return 'Série Note';let x=m.match(/^Galaxy ([A-Z])\d/i)||m.match(/^Galaxy (Z)\b/i);if(x)return 'Série '+x[1].toUpperCase();x=m.match(/^iPhone (\d+)/i);if(x)return +x[1]<11?'Anciens iPhone':'iPhone '+x[1];if(/^iPhone (X|SE$)/i.test(m))return 'Anciens iPhone';if(/^iPhone Air/i.test(m))return 'iPhone 17';x=m.match(/^iPhone \D+/i);return x?m.replace(/\s*\(.*$/,''):''};
 
 const api={
  load:()=>{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null},
@@ -272,7 +273,9 @@ const T=s=>String(s??'').trim();
 const brandsList=()=>{const s=new Set(rows.map(r=>T(r.marque)).filter(Boolean));if(brand)s.add(brand);return [...s].sort((a,b)=>brank(a)-brank(b)||coll.compare(a,b))};
 const modelsOf=b=>{const m=new Map();for(const r of rows){if(T(r.marque)!==b||!T(r.modele))continue;const o=m.get(T(r.modele))||{n:0,f:0};o.n++;if(T(r.vente))o.f++;m.set(T(r.modele),o)}return [...m].sort((x,y)=>mrank(x[0])-mrank(y[0])||coll.compare(x[0],y[0]))};
 const inModel=r=>T(r.marque)===brand&&T(r.modele)===model;
-const results=()=>{const w=fold(q).split(/\s+/).filter(Boolean);return rows.filter(r=>{const h=hay(r);return w.every(x=>h.includes(x))}).sort(tieCmp)};
+const toks=s=>fold(s).split(/[^a-z0-9+]+/).filter(Boolean);
+const hit=(r,w)=>toks(r.marque+' '+r.modele).some(t=>t.startsWith(w)||t.replace(/^[a-z]+(?=\d)/,'').startsWith(w))||fold(r.reparation+' '+r.qualite+' '+r.ref+' '+r.notes).includes(w)||(/^\d+([.,]\d+)?$/.test(w)&&MONEY.some(k=>T(r[k])&&num(r[k])===num(w)));
+const results=()=>{const w=fold(q).split(/\s+/).filter(Boolean);return rows.filter(r=>w.every(x=>hit(r,x))).sort(tieCmp)};
 
 const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function renderSide(){
@@ -282,7 +285,11 @@ function renderSide(){
  if(model!=null&&!ms.some(x=>x[0]===model))model=null;
  if(model==null&&ms.length&&adding!=='model')model=ms[0][0];
  let g=null,h='';
- for(const [m,o] of ms){const f=fam(m);if(f&&f!==g)h+=`<p class="grp">${esc(f)}</p>`;g=f;h+=`<button class="mi" data-m="${esc(m)}" aria-current="${m===model&&!q}"><span>${esc(m)}</span><small title="${o.f} prix client remplis sur ${o.n}">${o.f}/${o.n}</small></button>`}
+ if(q){
+  const res=new Map();for(const r of results()){const k=T(r.marque)+'\u0001'+T(r.modele);res.set(k,(res.get(k)||0)+1)}
+  for(const [k,n] of res){const [b,m]=k.split('\u0001');if(b!==g)h+=`<p class="grp">${esc(b)}</p>`;g=b;h+=`<button class="mi" data-mb="${esc(b)}" data-m="${esc(m)}"><span>${esc(m||'Sans modèle')}</span><small title="${n} prix trouvés">${n}</small></button>`}
+  if(!h)h=`<p class="none">Aucun modèle pour « ${esc(q)} ».</p>`;
+ }else for(const [m,o] of ms){const f=fam(m);if(f&&f!==g)h+=`<p class="grp">${esc(f)}</p>`;g=f;h+=`<button class="mi" data-m="${esc(m)}" aria-current="${m===model&&!q}"><span>${esc(m)}</span><small title="${o.f} prix client remplis sur ${o.n}">${o.f}/${o.n}</small></button>`}
  const box=$('models'),st=box.scrollTop;
  box.innerHTML=h||`<p class="none">${brand?`Aucun modèle ${esc(brand)} pour l'instant.`:'Aucune marque. Ajoute la première avec le bouton +.'}</p>`;
  box.scrollTop=st;
@@ -335,7 +342,7 @@ $('brands').addEventListener('click',e=>{
  if(b){brand=b.dataset.b;model=null;adding=null;q='';$('q').value='';render();return}
  if(e.target.closest('[data-addbrand]')){adding='brand';renderSide();$('newBrand').focus()}
 });
-$('models').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;model=b.dataset.m;q='';$('q').value='';view='pane';render();$('pane').scrollTop=0;scrollTo(0,0)});
+$('models').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.mb!=null)brand=b.dataset.mb;model=b.dataset.m;q='';$('q').value='';view='pane';render();$('pane').scrollTop=0;scrollTo(0,0)});
 $('sfoot').addEventListener('click',e=>{if(e.target.closest('#addModel')){adding='model';renderSide();$('newModel').focus()}});
 // Inline "new brand" / "new model" fields: Enter adds, Escape or leaving cancels.
 document.addEventListener('keydown',e=>{
@@ -542,18 +549,29 @@ catch(e){rows=[];alertMsg('Lecture des données impossible : rien ne sera enregi
 // Starter catalogue: every model with its usual faults, prices left empty. Added once per PC (flag prix-seed),
 // fixed ids so two PCs never duplicate a line, and a line deleted here is not added back.
 // shortcut: a PC seeding after sync is on would re-create a line another PC already deleted; seed before sharing.
-const SEED_V=1,SEED_P=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière'];
-const SEED={
- Apple:'iPhone 11|iPhone 11 Pro|iPhone 11 Pro Max|iPhone SE (2020)|iPhone 12 mini|iPhone 12|iPhone 12 Pro|iPhone 12 Pro Max|iPhone 13 mini|iPhone 13|iPhone 13 Pro|iPhone 13 Pro Max|iPhone SE (2022)|iPhone 14|iPhone 14 Plus|iPhone 14 Pro|iPhone 14 Pro Max|iPhone 15|iPhone 15 Plus|iPhone 15 Pro|iPhone 15 Pro Max|iPhone 16e|iPhone 16|iPhone 16 Plus|iPhone 16 Pro|iPhone 16 Pro Max|iPhone 17|iPhone Air|iPhone 17 Pro|iPhone 17 Pro Max',
- Samsung:'Galaxy S20 FE|Galaxy S21|Galaxy S21+|Galaxy S21 Ultra|Galaxy S21 FE|Galaxy S22|Galaxy S22+|Galaxy S22 Ultra|Galaxy S23|Galaxy S23+|Galaxy S23 Ultra|Galaxy S23 FE|Galaxy S24|Galaxy S24+|Galaxy S24 Ultra|Galaxy S24 FE|Galaxy S25|Galaxy S25+|Galaxy S25 Ultra|Galaxy S25 Edge|Galaxy S25 FE|Galaxy S26|Galaxy S26+|Galaxy S26 Ultra'
- +'|Galaxy Z Flip3|Galaxy Z Fold3|Galaxy Z Flip4|Galaxy Z Fold4|Galaxy Z Flip5|Galaxy Z Fold5|Galaxy Z Flip6|Galaxy Z Fold6|Galaxy Z Flip7|Galaxy Z Flip7 FE|Galaxy Z Fold7'
- +'|Galaxy A02s|Galaxy A03s|Galaxy A04s|Galaxy A05s|Galaxy A06|Galaxy A07|Galaxy A12|Galaxy A13|Galaxy A14|Galaxy A15|Galaxy A16|Galaxy A17|Galaxy A22|Galaxy A23|Galaxy A25|Galaxy A26|Galaxy A32|Galaxy A33|Galaxy A34|Galaxy A35|Galaxy A36|Galaxy A42|Galaxy A52|Galaxy A52s|Galaxy A53|Galaxy A54|Galaxy A55|Galaxy A56'
-};
+const SEED_V=2,SEED_P=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière'];
+const SEED=window.CATALOGUE||{};
 const seedId=(...a)=>'s-'+fold(a.join(' ')).replace(/[^a-z0-9+]+/g,'-');
 if(!locked&&+(localStorage.getItem('prix-seed')||0)<SEED_V){
  const have=new Set(rows.map(r=>r.id));
  for(const [marque,list] of Object.entries(SEED))for(const modele of list.split('|'))for(const reparation of SEED_P){const id=seedId(marque,modele,reparation);if(!have.has(id))rows.push({...blank(),id,marque,modele,reparation})}
  save();try{localStorage.setItem('prix-seed',SEED_V)}catch(e){}
+}
+// SEB117 prices (catalogue.js) go into "Prix client" once per PC, never over a price already typed.
+// The seeded "Écran" line takes the best screen quality (Original, else Premium); other qualities get their own line.
+if(!locked&&window.SEB117&&+(localStorage.getItem('prix-import')||0)<1){
+ const key=(...a)=>a.map(x=>fold(T(x))).join('|');
+ const byKey=new Map(rows.map(r=>[key(r.marque,r.modele,r.reparation,r.qualite),r]));
+ const plain=new Map();rows.forEach(r=>{if(!T(r.qualite)&&!T(r.vente))plain.set(key(r.marque,r.modele,r.reparation),r)});
+ const L=window.SEB117.split('\n').map(l=>l.split('|')).sort((a,b)=>qrank(a[3])-qrank(b[3]));
+ for(const [marque,modele,reparation,qualite,prix] of L){
+  const k=key(marque,modele,reparation,qualite);let r=byKey.get(k);
+  if(!r&&qualite){const pk=key(marque,modele,reparation);r=plain.get(pk);if(r){plain.delete(pk);r.qualite=qualite}}
+  if(!r){r={...blank(),id:seedId(marque,modele,reparation,qualite),marque,modele,reparation,qualite};rows.push(r)}
+  byKey.set(k,r);
+  if(!T(r.vente))r.vente=prix.replace('.',',');
+ }
+ save();try{localStorage.setItem('prix-import','1')}catch(e){}
 }
 render();
 startSync();
