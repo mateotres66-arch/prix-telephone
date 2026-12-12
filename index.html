@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121418">
+<link rel="icon" href="icon-192.png">
+<title>Prix téléphone et réparation</title>
+<style>
+/* Clone of Fichier clients: same spreadsheet behaviour, rows are prices instead of clients.
+   COLOUR white, ink #121418, soft grey #F5F5F7, one red only for errors. TYPE Segoe UI Variable (offline). */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f12);--ink:light-dark(#121418,#f2f3f5);--mut:light-dark(#6b6f76,#9a9ea6);--tile:light-dark(#f5f5f7,#17191d);--tile2:light-dark(#ebebef,#22252b);--line:light-dark(#e7e7eb,#272a31);--err:light-dark(#c0362c,#ff7a6e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+header{padding:22px max(3vw,16px) 14px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(28px,3.2vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.sum{color:var(--mut);margin:6px 0 0}
+.sum b{color:var(--ink);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search{position:relative}
+.search input{height:44px;width:min(320px,80vw);border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:0 14px 0 38px;font-size:16px}
+.search svg{position:absolute;left:12px;top:13px;width:18px;height:18px;stroke:var(--mut)}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--tile)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.88}
+.btn:disabled{opacity:.4;cursor:default}
+.lnk{border:0;background:none;padding:0;margin-left:10px;cursor:pointer;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.lnk:hover{color:var(--ink)}
+.alert{margin:0 max(3vw,16px) 12px;padding:12px 16px;border-radius:12px;background:var(--err);color:#fff;font-weight:500}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.segs{padding:0 max(3vw,16px) 12px;display:flex;gap:4px;overflow-x:auto}
+.seg{display:flex;gap:2px;background:var(--tile);padding:4px;border-radius:12px}
+.seg button{flex:none;border:0;background:none;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;color:var(--mut);font-weight:500}
+.seg button span{margin-left:6px;font-variant-numeric:tabular-nums;opacity:.7}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08),0 2px 8px rgb(0 0 0/.05)}
+main{flex:1;padding:0 max(3vw,16px) 12px;display:flex;flex-direction:column;min-height:0}
+.wrap{flex:1;overflow:auto;border:1px solid var(--line);border-radius:14px;min-height:300px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1240px}
+th{position:sticky;top:0;z-index:1;background:var(--tile);text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:0;border-bottom:1px solid var(--line)}
+th button{all:unset;display:flex;gap:6px;align-items:center;padding:11px 10px;cursor:pointer;width:100%;box-sizing:border-box}
+th button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+th[aria-sort] button{color:var(--ink)}
+td{border-bottom:1px solid var(--line);padding:0;vertical-align:middle}
+td+td,th+th{border-left:1px solid var(--line)}
+tr:hover td{background:color-mix(in srgb,var(--tile) 60%,transparent)}
+tr.tint,tr.tint td{background:color-mix(in srgb,var(--rc) 18%,var(--bg))}
+tr.tint:hover td{background:color-mix(in srgb,var(--rc) 26%,var(--bg))}
+td.n{width:52px;text-align:center}
+th.c{width:52px}
+th.c button{justify-content:center}
+.cb{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--c,transparent);cursor:pointer;padding:0;vertical-align:middle}
+.cb:hover{border-color:var(--ink)}
+.pal{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;gap:6px;box-shadow:0 8px 30px rgb(0 0 0/.15)}
+.pal button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--c,var(--bg));color:var(--mut);cursor:pointer;padding:0;font-size:18px;line-height:1}
+.pal button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+td input{border:0;background:transparent;width:100%;padding:10px;font-size:15px;height:42px;border-radius:0}
+td input:focus{outline:2px solid var(--ink);outline-offset:-2px;background:var(--bg)}
+td input.mono{font-variant-numeric:tabular-nums;letter-spacing:.01em;text-align:right}
+td.x{width:1%;white-space:nowrap;text-align:right;padding:0 4px}
+td.x button{width:36px;height:36px;border:0;background:none;border-radius:9px;cursor:pointer;color:var(--mut);font-size:20px;line-height:1}
+td.x button:hover{background:var(--tile2);color:var(--ink)}
+.empty td{padding:40px;text-align:center;color:var(--mut)}
+footer{padding:4px max(3vw,16px) 16px;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--tile)}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgb(0 0 0/.18);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{border:0;background:color-mix(in srgb,var(--bg) 18%,transparent);color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media screen and (max-width:760px){
+ body{display:block;height:auto}
+ .wrap{border:0;overflow:visible}
+ table{min-width:0}
+ thead{display:none}
+ tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:6px;position:relative}
+ td,td+td{border:0;display:block}
+ td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut);padding:6px 10px 0}
+ td input{height:38px;padding:4px 10px 8px;font-size:16px}
+ td input.mono{text-align:left}
+ td.w{grid-column:1/-1}
+ td.n{position:absolute;top:8px;right:48px;width:auto}
+ td.n::before,td.x::before{display:none}
+ td.x{position:absolute;top:4px;right:4px;width:auto}
+ tr:hover td{background:none}
+ .empty{display:block;border:0}
+}
+.inst{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:24px}
+.inst .card{max-width:440px;text-align:center;display:grid;justify-items:center;gap:14px}
+.inst img{border-radius:22px;box-shadow:0 10px 30px rgb(0 0 0/.15)}
+.inst h2{font-size:clamp(28px,4vw,36px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 0}
+.inst p{margin:0;color:var(--mut);font-size:16px}
+.inst .how{color:var(--ink)}
+.btn.big{height:52px;padding:0 28px;font-size:17px}
+.inst form.card{width:min(400px,100%)}
+.inst input{height:48px;width:100%;border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:0 14px;font-size:16px}
+.inst .btn.big{width:100%}
+#sync{color:var(--mut)}
+#printout{display:none}
+@media print{
+@page{size:A4 landscape;margin:10mm}
+html,body{height:auto;background:#fff;color:#111;display:block}
+body>*:not(#printout){display:none!important}
+#printout{display:block;font:10pt/1.35 "Segoe UI",system-ui,sans-serif}
+#printout h2{font-size:15pt;margin:0 0 8px}
+#printout table{border-collapse:collapse;width:100%;min-width:0;font-size:9pt;line-height:1.25}
+#printout tr{page-break-inside:avoid}
+#printout tbody td{background:color-mix(in srgb,var(--rc,#fff) 22%,#fff)}
+#printout th,#printout td{border-bottom:1px solid #ddd;padding:3px 5px;text-align:left;vertical-align:top}
+#printout td.r,#printout th.r{text-align:right;white-space:nowrap}
+#printout th{background:#f2f2f2;position:static;color:#111}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <h1>Prix téléphone</h1>
+  <p class="sum"><span id="sum">&nbsp;</span><span id="sync"></span></p>
+ </div>
+ <div class="tools">
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Modèle, réparation, réf…" aria-label="Rechercher un prix"></label>
+  <button class="btn" id="undo" disabled>Annuler</button>
+  <button class="btn" id="csv">Exporter Excel</button>
+  <button class="btn" id="pdf">Exporter PDF</button>
+  <button class="btn pri" id="add">+ Nouveau prix</button>
+ </div>
+</header>
+<div class="alert" id="alert" role="alert" hidden></div>
+<nav class="segs" aria-label="Filtrer par marque"><div class="seg" id="segs"></div></nav>
+<main><div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div></main>
+<footer><span>Enregistré automatiquement sur ce PC.<button class="lnk" id="bk">Sauvegarder</button><button class="lnk" id="rs">Restaurer</button><button class="lnk" id="logout" hidden>Déconnexion</button><input type="file" id="rsf" accept=".json,application/json" hidden></span><span><kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>N</kbd> nouveau prix</span></footer>
+<div class="pal" id="pal" hidden role="menu" aria-label="Choisir une couleur"></div>
+<div id="printout"></div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn">Annuler</button></div>
+<div class="inst" id="auth" hidden>
+ <form class="card" id="authForm">
+  <img src="icon-192.png" alt="" width="72" height="72">
+  <h2>Connexion</h2>
+  <p>Connecte-toi pour partager la même liste de prix sur tous vos PC.</p>
+  <input id="authEmail" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required>
+  <input id="authPass" type="password" autocomplete="current-password" placeholder="Mot de passe (8 caractères minimum)" aria-label="Mot de passe" minlength="8" required>
+  <button class="btn pri big" id="authIn">Se connecter</button>
+  <button class="lnk" type="button" id="authUp">Créer un compte</button>
+  <p class="how" id="authMsg" role="status"></p>
+ </form>
+</div>
+<div class="inst" id="inst" hidden>
+ <div class="card">
+  <img src="icon-192.png" alt="" width="88" height="88">
+  <h2>Installer Prix téléphone</h2>
+  <p>L'application s'installe sur ce PC en un clic. Elle aura son icône, sa propre fenêtre et fonctionnera même sans internet.</p>
+  <button class="btn pri big" id="instBtn" hidden>Installer sur ce PC</button>
+  <p class="how" id="instHow"></p>
+  <button class="lnk" id="instSkip">Continuer dans le navigateur</button>
+ </div>
+</div>
+<script src="supabase.js"></script>
+<script>
+{
+const KEY='prix-tel-v1';
+const COLORS=[['rouge','#e5484d'],['rose','#d6409f'],['orange','#e8590c'],['jaune','#f2d024'],['vert','#30a46c'],['bleu','#3e63dd'],['violet','#8e4ec6'],['gris','#8b8d98']];
+const HEX=Object.fromEntries(COLORS);
+const num=v=>parseFloat(String(v??'').replace(/\s/g,'').replace(',','.').replace(/[^\d.-]/g,''))||0;
+const eur=x=>x.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const crank=c=>{const i=COLORS.findIndex(x=>x[0]===c);return i<0?99:i};
+// Price columns: numbers typed freely ("89,90"), read with num().
+const COLS=[['marque','Marque',''],['modele','Modèle',''],['reparation','Réparation',''],['qualite','Qualité',''],['ref','Réf. Utopya','mono-l'],['achat','Prix achat','mono'],['vente','Prix client','mono'],['notes','Notes','w']];
+const MONEY=['achat','vente'];
+const W={marque:'120px',modele:'180px',reparation:'180px',qualite:'130px',ref:'150px',achat:'110px',vente:'110px',notes:'240px'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const blank=()=>({id:uid(),marque:'',modele:'',reparation:'',qualite:'',ref:'',achat:'',vente:'',notes:'',couleur:''});
+const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
+
+const api={
+ load:()=>{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null},
+ save:r=>localStorage.setItem(KEY,JSON.stringify(r))
+};
+const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+// Unknown fields are kept so a newer version's columns survive an older one.
+const norm=r=>{const b=blank(),o={...b};for(const k in r)if(!(k in b)&&!['supprime','maj','modifie_par'].includes(k))o[k]=r[k];for(const k in b)if(r[k]!=null)o[k]=String(r[k]);if(!HEX[o.couleur])o.couleur='';return o};
+const alertMsg=m=>{$('alert').textContent=m;$('alert').hidden=!m};
+navigator.storage?.persist?.().catch(()=>{});
+
+let rows=[],undo=[],filt='Tous',q='',sort={k:'marque',dir:1},before=null;
+let saveTimer=null,pending=false,locked=true; // locked until load succeeds: never overwrite data we failed to read
+
+function save(){
+ clearTimeout(saveTimer);
+ if(locked)return;
+ try{api.save(rows);pending=false;alertMsg('');schedulePush()}
+ catch(e){pending=true;alertMsg("Enregistrement impossible (stockage plein ou bloqué). Clique sur « Sauvegarder » en bas pour garder une copie.")}
+}
+function saveSoon(){if(locked)return;pending=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,400)}
+addEventListener('beforeunload',()=>{if(pending)save()});
+
+function push(snap){undo.push(snap??JSON.stringify(rows));if(undo.length>60)undo.shift();$('undo').disabled=false}
+function doUndo(){if(!undo.length)return;rows=JSON.parse(undo.pop());$('undo').disabled=!undo.length;save();render()}
+
+const tie=r=>r.marque+'\u0001'+r.modele+'\u0001'+r.reparation+'\u0001'+r.qualite;
+function visible(){
+ const n=q.toLowerCase();
+ const rk=(r,k)=>MONEY.includes(k)?num(r[k]):k==='couleur'?crank(r[k]):String(r[k]);
+ const cmp=(x,y)=>typeof x==='number'?x-y:coll.compare(x,y);
+ return rows.filter(r=>(filt==='Tous'||r.marque===filt)&&(!n||COLS.some(([k])=>String(r[k]).toLowerCase().includes(n))))
+  .sort((a,b)=>(cmp(rk(a,sort.k),rk(b,sort.k))||coll.compare(tie(a),tie(b)))*sort.dir);
+}
+
+function cell(r,[k,l,c]){
+ const v=r[k]??'';
+ const im=MONEY.includes(k)?' inputmode="decimal" placeholder="€"':'';
+ return `<td data-l="${l}" class="${c==='w'?'w':''}"><input data-k="${k}" class="${c==='mono'?'mono':''}" value="${esc(v)}"${im} aria-label="${l}" autocomplete="off" spellcheck="false"></td>`;
+}
+
+function render(){
+ const v=visible();
+ $('head').innerHTML=`<th class="c"${sort.k==='couleur'?` aria-sort="${sort.dir>0?'ascending':'descending'}"`:''}><button data-sort="couleur" aria-label="Trier par couleur" title="Trier par couleur">●${sort.k==='couleur'?(sort.dir>0?' ↑':' ↓'):''}</button></th>`+COLS.map(([k,l])=>`<th style="width:${W[k]}"${sort.k===k?` aria-sort="${sort.dir>0?'ascending':'descending'}"`:''}><button data-sort="${k}">${l}${sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</button></th>`).join('')+'<th aria-label="Supprimer"></th>';
+ $('body').innerHTML=v.length?v.map(r=>`<tr data-id="${esc(r.id)}"${HEX[r.couleur]?` class="tint" style="--rc:${HEX[r.couleur]}"`:''}><td class="n"><button class="cb" data-color style="--c:${HEX[r.couleur]||'transparent'}" aria-label="Couleur : ${esc(r.couleur||'aucune')}" title="Choisir une couleur"></button></td>${COLS.map(c=>cell(r,c)).join('')}<td class="x"><button data-del aria-label="Supprimer ${esc((r.modele+' '+r.reparation).trim()||'cette ligne')}">×</button></td></tr>`).join('')
+  :`<tr class="empty"><td colspan="${COLS.length+2}">${rows.length?'Aucun prix ne correspond.':'Aucun prix. Clique sur « Nouveau prix » pour commencer.'}</td></tr>`;
+ counts();
+}
+
+function counts(){
+ const c={};rows.forEach(r=>{const m=r.marque.trim();if(m)c[m]=(c[m]||0)+1});
+ const brands=Object.keys(c).sort(coll.compare);
+ if(filt!=='Tous'&&!c[filt])filt='Tous';
+ $('segs').innerHTML=['Tous',...brands].map(s=>`<button data-f="${esc(s)}" aria-pressed="${s===filt}">${esc(s)}<span>${s==='Tous'?rows.length:c[s]}</span></button>`).join('');
+ const models=new Set(rows.filter(r=>r.modele.trim()).map(r=>(r.marque+' '+r.modele).trim().toLowerCase())).size;
+ $('sum').innerHTML=`<b>${rows.length}</b> prix · <b>${models}</b> modèle${models>1?'s':''} · <b>${brands.length}</b> marque${brands.length>1?'s':''}`;
+}
+
+function addRow(focusKey='marque',init){
+ push();const r={...blank(),...init};rows.push(r);
+ if(filt!=='Tous'&&filt!==r.marque)filt='Tous';q='';$('q').value='';
+ save();render();
+ document.querySelector(`tr[data-id="${r.id}"] [data-k="${focusKey}"]`)?.focus();
+}
+
+let tt;
+function toast(msg,act){$('tmsg').textContent=msg;$('tbtn').style.display=act?'':'none';$('tbtn').onclick=()=>{act&&act();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+
+const body=$('body');
+const rowOf=el=>rows.find(x=>x.id===el.closest('tr').dataset.id);
+body.addEventListener('focusin',e=>{if(e.target.dataset.k)before=JSON.stringify(rows)});
+body.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;rowOf(e.target)[k]=e.target.value;saveSoon()});
+body.addEventListener('change',e=>{
+ const k=e.target.dataset.k;if(!k)return;
+ if(k==='marque'||k==='modele')counts();
+ if(before&&before!==JSON.stringify(rows))push(before);before=JSON.stringify(rows);save();
+});
+body.addEventListener('keydown',e=>{
+ const t=e.target,k=t.dataset.k;if(!k||e.isComposing)return;
+ const tr=t.closest('tr');let to=null;
+ // Enter on the last line starts a new one for the same phone, so a model's repairs are typed in a row.
+ if(e.key==='Enter'){e.preventDefault();t.blur();to=tr.nextElementSibling;if(!to){const r=rowOf(t);addRow(k==='marque'||k==='modele'?'reparation':k,{marque:r.marque,modele:r.modele});return}}
+ else if(e.key==='ArrowDown')to=tr.nextElementSibling;
+ else if(e.key==='ArrowUp')to=tr.previousElementSibling;
+ if(to){e.preventDefault();const f=to.querySelector(`[data-k="${k}"]`);f?.focus();f?.select?.()}
+});
+body.addEventListener('click',e=>{
+ const b=e.target.closest('[data-del]');if(!b)return;
+ const r=rowOf(b);
+ push();rows=rows.filter(x=>x!==r);save();render();
+ toast(`${(r.modele+' '+r.reparation).trim()||'Ligne vide'} supprimé`,doUndo);
+});
+$('head').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
+$('segs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;render()}});
+$('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+$('add').addEventListener('click',()=>addRow());
+$('undo').addEventListener('click',doUndo);
+// Minimal .xlsx writer (stored zip + inline strings, no library). Inline strings are never formulas, so cell text cannot inject one.
+const crcT=[...Array(256)].map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});
+const crc32=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return ~c>>>0};
+function zipBlob(files){
+ const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const [name,txt] of files){
+  const n=enc.encode(name),d=enc.encode(txt),c=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+  parts.push(h,n,d);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,0x21,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);
+  cd.push(e,n);off+=30+n.length+d.length;
+ }
+ const size=cd.reduce((a,x)=>a+x.byteLength,0),end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
+ return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const tintHex=(h,p)=>[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*p+255*(1-p)).toString(16).padStart(2,'0')).join('').toUpperCase();
+function xlsxBlob(list){
+ const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+ const head=[...COLS.map(c=>c[1]),'Couleur'],L=i=>String.fromCharCode(65+i);
+ const S=(ref,v,s)=>`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`,N=(ref,v,s)=>`<c r="${ref}" s="${s}"><v>${v}</v></c>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="${3+COLORS.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill>${COLORS.map(([,h])=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${tintHex(h,.28)}"/></patternFill></fill>`).join('')}</fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FFD0D0D0"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="${3+COLORS.length}"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"/>${COLORS.map((_,i)=>`<xf fillId="${3+i}" borderId="1" applyFill="1" applyBorder="1"/>`).join('')}</cellXfs></styleSheet>`;
+ const out=[`<row r="1">${head.map((h,i)=>S(L(i)+1,h,1)).join('')}</row>`];
+ list.forEach((r,j)=>{const n=j+2,ci=COLORS.findIndex(c=>c[0]===r.couleur),s=ci<0?2:3+ci;
+  out.push(`<row r="${n}">${COLS.map(([k],i)=>MONEY.includes(k)&&num(r[k])?N(L(i)+n,num(r[k]),s):S(L(i)+n,r[k],s)).join('')}${S(L(COLS.length)+n,r.couleur,s)}</row>`)});
+ const W=[14,22,22,16,18,12,12,30,10];
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((_,i)=>`<col min="${i+1}" max="${i+1}" width="${W[i]||14}" customWidth="1"/>`).join('')}</cols><sheetData>${out.join('')}</sheetData></worksheet>`;
+ const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
+ return zipBlob([
+  ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`],
+  ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Prix" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],
+  ['xl/worksheets/sheet1.xml',sheet]]);
+}
+$('csv').addEventListener('click',()=>{const v=visible();dl(`prix-${dayStr()}.xlsx`,xlsxBlob(v));toast(`${v.length} prix exporté${v.length>1?'s':''} dans Excel`)});
+$('pdf').addEventListener('click',()=>{
+ const v=visible();
+ $('printout').innerHTML=`<h2>Prix téléphone${filt!=='Tous'?' · '+esc(filt):''} · ${new Date().toLocaleDateString('fr-FR')} · ${v.length} prix</h2><table><thead><tr>${COLS.map(([k,l])=>`<th${MONEY.includes(k)?' class="r"':''}>${l}</th>`).join('')}</tr></thead><tbody>${v.map(r=>`<tr${HEX[r.couleur]?` style="--rc:${HEX[r.couleur]}"`:''}>${COLS.map(([k])=>MONEY.includes(k)?`<td class="r">${r[k]?eur(num(r[k])):''}</td>`:`<td>${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ try{print()}catch(e){toast("Impression impossible dans ce navigateur")}
+});
+$('bk').addEventListener('click',()=>{dl(`prix-telephone-sauvegarde-${dayStr()}.json`,JSON.stringify(rows,null,1),'application/json');toast('Sauvegarde téléchargée')});
+$('rs').addEventListener('click',()=>$('rsf').click());
+$('rsf').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;push();const m=new Map(rows.map(r=>[r.id,r]));d.filter(r=>r&&typeof r==='object').map(norm).forEach(r=>m.set(r.id,r));rows=[...m.values()];locked=false;alertMsg('');save();render();toast(`${rows.length} prix restaurés`,doUndo)}
+ catch(err){toast("Ce fichier n'est pas une sauvegarde valide")}
+});
+// Colour tag: dot button in the first column opens a small palette.
+let palId=null;const pal=$('pal');
+pal.innerHTML=COLORS.map(([n,h])=>`<button data-c="${n}" style="--c:${h}" aria-label="${n}" title="${n}"></button>`).join('')+'<button data-c="" aria-label="Aucune couleur" title="Aucune couleur">×</button>';
+body.addEventListener('click',e=>{
+ const b=e.target.closest('[data-color]');if(!b)return;
+ palId=b.closest('tr').dataset.id;const r=rows.find(x=>x.id===palId);
+ pal.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===(r?.couleur||'')));
+ pal.hidden=false;const q=b.getBoundingClientRect();
+ pal.style.left=Math.max(8,Math.min(q.left,innerWidth-pal.offsetWidth-8))+'px';
+ pal.style.top=(q.bottom+pal.offsetHeight+8>innerHeight?q.top-pal.offsetHeight-6:q.bottom+6)+'px';
+ pal.querySelector('[aria-pressed=true]')?.focus();
+});
+pal.addEventListener('click',e=>{
+ const b=e.target.closest('[data-c]');if(!b)return;
+ const r=rows.find(x=>x.id===palId);pal.hidden=true;if(!r||r.couleur===b.dataset.c)return;
+ push();r.couleur=b.dataset.c;save();render();
+});
+document.addEventListener('click',e=>{if(!pal.hidden&&!pal.contains(e.target)&&!e.target.closest('[data-color]'))pal.hidden=true});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')pal.hidden=true;
+ const inField=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();doUndo()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('q').focus()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){e.preventDefault();addRow()}
+});
+
+// ---- Synchro Supabase : une liste partagée entre les comptes autorisés (table public.autorises) ----
+// Until a project is set up, SB_URL stays a placeholder and the app works on this PC only.
+const SB_URL='__SB_URL__',SB_KEY='__SB_KEY__';
+const F=['id',...COLS.map(c=>c[0]),'couleur'];
+const pick=r=>Object.fromEntries(F.map(k=>[k,String(r[k]??'')]));
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let base=lsGet('prix-base')||{},sb=null,user=null,busy=false,again=false,pushT=null,deferRender=false;
+const syncState=t=>{$('sync').textContent=t?' · '+t:''};
+// Only fields edited here count as changes; a field missing from base (added by a newer version) counts only if filled.
+const diffOf=r=>{if(!base[r.id])return pick(r);let b;try{b=JSON.parse(base[r.id])}catch(e){return pick(r)}const p=pick(r),o={};for(const k of F)if(k!=='id'&&(b[k]===undefined?p[k]!=='':p[k]!==b[k]))o[k]=p[k];return Object.keys(o).length?o:null};
+const changed=r=>!!diffOf(r);
+let touched=false;
+// Undo snapshots taken before a remote change would wipe it (and the upload would delete it everywhere): drop them.
+const dropUndo=()=>{if(!touched)return;touched=false;undo.length=0;$('undo').disabled=true;before=null};
+function applyRemote(s){
+ const i=rows.findIndex(r=>r.id===s.id);
+ if(i>=0&&changed(rows[i]))return false;
+ if(s.supprime){if(i>=0){rows.splice(i,1);touched=true}delete base[s.id]}
+ else{const n=norm(s);if(i<0||JSON.stringify(pick(rows[i]))!==JSON.stringify(pick(n)))touched=true;if(i>=0)rows[i]=n;else rows.push(n);base[s.id]=JSON.stringify(pick(n))}
+ return true;
+}
+const rerender=()=>{if($('body').contains(document.activeElement)){deferRender=true;counts()}else render()};
+$('body').addEventListener('focusout',()=>setTimeout(()=>{if(deferRender&&!$('body').contains(document.activeElement)){deferRender=false;render()}}));
+function schedulePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(upload,700)}
+async function upload(){
+ if(!user||locked)return;
+ if(busy){again=true;return}
+ busy=true;
+ try{
+  const ids=new Set(rows.map(r=>r.id));
+  const up=rows.map(r=>[r,diffOf(r)]).filter(x=>x[1]);
+  const del=Object.keys(base).filter(id=>!ids.has(id));
+  if(up.length||del.length)syncState('envoi…');
+  for(const [r,d] of up){
+   let res=base[r.id]?await sb.from('prix').update(d).eq('id',r.id).select():null;
+   if(!res||(!res.error&&!res.data.length))res=await sb.from('prix').upsert({...pick(r),supprime:false}).select();
+   if(res.error)throw res.error;for(const s of res.data)base[s.id]=JSON.stringify(pick(norm(s)));
+  }
+  if(del.length){const {error}=await sb.from('prix').update({supprime:true}).in('id',del);if(error)throw error;del.forEach(id=>delete base[id])}
+  lsSet('prix-base',base);syncState('synchronisé');
+ }catch(e){syncState(navigator.onLine?'erreur de synchro, nouvel essai bientôt':'hors ligne');clearTimeout(pushT);pushT=setTimeout(upload,15000)}
+ busy=false;if(again){again=false;upload()}
+}
+async function resync(){
+ if(!user)return;
+ try{
+  const {data:ok,error:e1}=await sb.from('autorises').select('email').limit(1);if(e1)throw e1;
+  if(!ok.length){syncState('compte non autorisé');alertMsg(`Le compte ${user.email} n'est pas autorisé à partager la liste. Il faut l'ajouter dans la base (table autorises).`);return}
+  const {data,error}=await sb.from('prix').select('*');if(error)throw error;
+  data.forEach(applyRemote);dropUndo();lsSet('prix-base',base);try{api.save(rows)}catch(e){}
+  rerender();await upload();
+ }catch(e){syncState(navigator.onLine?'erreur de synchro':'hors ligne')}
+}
+async function connected(u){
+ if(user?.id===u.id)return;
+ user=u;$('auth').hidden=true;$('logout').hidden=false;syncState('connexion…');
+ sb.channel('prix').on('postgres_changes',{event:'*',schema:'public',table:'prix'},p=>{
+  if(p.new?.id&&applyRemote(p.new)){dropUndo();lsSet('prix-base',base);try{api.save(rows)}catch(e){}rerender()}
+ }).subscribe();
+ await resync();
+}
+async function startSync(){
+ if(SB_URL.startsWith('__')||!window.supabase)return;
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'pt-auth'}});
+ sb.auth.onAuthStateChange((ev,s)=>{if(s?.user)setTimeout(()=>connected(s.user))});
+ const {data:{session}}=await sb.auth.getSession();
+ if(session)connected(session.user);else{$('auth').hidden=false;syncState('non connecté')}
+ addEventListener('online',resync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resync()});
+}
+const authMsg=t=>{$('authMsg').textContent=t};
+const creds=()=>({email:$('authEmail').value.trim().toLowerCase(),password:$('authPass').value});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!sb)return;authMsg('Connexion…');
+ const {error}=await sb.auth.signInWithPassword(creds());
+ if(error)authMsg(/confirm/i.test(error.message)?"Confirme d'abord ton email avec le lien reçu, puis reconnecte-toi.":/invalid/i.test(error.message)?'Email ou mot de passe incorrect.':'Connexion impossible : '+error.message);
+});
+$('authUp').addEventListener('click',async()=>{
+ if(!sb||!$('authForm').reportValidity())return;authMsg('Création du compte…');
+ const {data,error}=await sb.auth.signUp({...creds(),options:{emailRedirectTo:location.origin+location.pathname}});
+ if(error)authMsg('Création impossible : '+error.message);
+ else if(!data.session)authMsg("Compte créé. Ouvre l'email reçu et clique sur le lien de confirmation, puis reviens te connecter ici.");
+});
+$('logout').addEventListener('click',async()=>{await sb?.auth.signOut();location.reload()});
+
+try{const d=api.load();rows=Array.isArray(d)?d.filter(r=>r&&typeof r==='object').map(norm):[];locked=false}
+catch(e){rows=[];alertMsg('Lecture des données impossible : rien ne sera enregistré. Utilise « Restaurer » avec ta dernière sauvegarde.')}
+render();
+startSync();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+{
+// Shared link opened in the browser: offer install (Chrome/Edge); once installed, send the user to the app window.
+const inApp=['standalone','minimal-ui','fullscreen','window-controls-overlay'].some(m=>matchMedia(`(display-mode: ${m})`).matches)||navigator.standalone||/[?&]app\b/.test(location.search);
+const box=$('inst'),btn=$('instBtn'),how=$('instHow'),skip=$('instSkip'),h2=box.querySelector('h2'),intro=box.querySelector('p');
+let ev=null;
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),mobile=/Android|iPhone|iPad/.test(ua);
+const installed=()=>{ev=null;btn.hidden=true;h2.textContent="L'application est installée";intro.textContent=mobile?"Ouvre « Prix téléphone » depuis l'écran d'accueil de ton téléphone.":"Ouvre « Prix téléphone » depuis le menu Démarrer (ou l'icône sur le bureau). Tu peux fermer cet onglet.";how.textContent='';skip.textContent='Rester dans le navigateur';box.hidden=false};
+const manual=()=>{if(ev||!btn.hidden)return;how.textContent=ios?"Sur iPhone : touche le bouton Partager de Safari, puis « Sur l'écran d'accueil ».":/Firefox/.test(ua)?"Firefox ne sait pas installer d'application : ouvre ce lien avec Google Chrome ou Microsoft Edge.":"Si l'application est déjà installée, ouvre « Prix téléphone » depuis le menu Démarrer. Sinon, clique sur l'icône d'installation à droite de la barre d'adresse."};
+skip.addEventListener('click',()=>{box.hidden=true});
+if(!inApp){
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;btn.hidden=false;how.textContent=''});
+ btn.addEventListener('click',async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;if(r.outcome==='accepted')installed();else{ev=null;btn.hidden=true;manual()}});
+ addEventListener('appinstalled',installed);
+ box.hidden=false;
+ navigator.getInstalledRelatedApps?.().then(a=>{if(a.length)installed()}).catch(()=>{});
+ setTimeout(manual,1500);
+ if(mobile)btn.textContent='Installer sur ce téléphone';
+}
+}
+console.assert(norm({achat:89.9,extra:'x'}).achat==='89.9'&&norm({extra:'x'}).extra==='x'&&num('1 049,90 €')===1049.9,'norm/num');
+}
+</script>
+</body>
+</html>
