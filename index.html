@@ -146,6 +146,10 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
 .inst form.card{width:min(400px,100%)}
 .inst input{height:48px;width:100%;border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:0 14px;font-size:16px}
 .inst .btn.big{width:100%}
+.inst textarea{width:100%;min-height:220px;border:1px solid var(--line);background:var(--tile);border-radius:12px;padding:12px;font:14px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
+.inst .row{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.inst .row input{width:90px;height:40px}
+#pasteBox .card{max-width:560px;width:100%;text-align:left;justify-items:stretch}
 #printout{display:none}
 @media print{
 @page{size:A4 portrait;margin:12mm}
@@ -172,6 +176,7 @@ body>*:not(#printout){display:none!important}
  <div class="tools">
   <button class="btn ghost" id="undo" disabled title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="tx">Annuler</span></button>
   <button class="btn ghost" id="csv" title="Tous les prix dans un fichier Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="tx">Excel</span></button>
+  <button class="btn ghost" id="paste" title="Coller une liste de prix de téléphones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/></svg><span class="tx">Coller des prix</span></button>
   <button class="btn ghost" id="pdf" title="Imprimer la grille de prix de la marque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span class="tx">Imprimer</span></button>
  </div>
 </header>
@@ -190,6 +195,16 @@ body>*:not(#printout){display:none!important}
 <datalist id="dl-reparation"></datalist>
 <div id="printout"></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn">Annuler</button></div>
+<div class="inst" id="pasteBox" hidden role="dialog" aria-labelledby="pasteH">
+ <form class="card" id="pasteForm">
+  <h2 id="pasteH">Coller des prix de téléphones</h2>
+  <p>Une ligne par téléphone, comme dans la liste du fournisseur : « 28X 13 PRO 128 AB 300€ ». AB va dans PARFAIT / AB, B dans BONNE ETATS / B, BC dans État correct /BC. Les eSIM sont ignorés. La liste reste sur ce PC.</p>
+  <textarea id="pasteTxt" aria-label="Liste de prix" spellcheck="false" placeholder="28X 11 64 AB 120€&#10;43X 11 64 BC 110€"></textarea>
+  <label class="row">Ajouter <input id="pasteAdd" type="number" inputmode="decimal" value="50" aria-label="Euros ajoutés à chaque prix"> € à chaque prix</label>
+  <button class="btn pri big">Importer</button>
+  <button class="lnk" type="button" id="pasteCancel">Annuler</button>
+ </form>
+</div>
 <div class="inst" id="auth" hidden>
  <form class="card" id="authForm">
   <img src="icon-192.png" alt="" width="72" height="72">
@@ -242,7 +257,7 @@ const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 // Models follow release order (catalogue order), unknown ones after, by name.
 let MORD=null;
 const mrank=m=>(MORD??=new Map(Object.values(SEED).flatMap(l=>l.split('|')).map((x,i)=>[x,i]))).get(m.trim())??9999;
-const tieCmp=(a,b)=>brank(a.marque)-brank(b.marque)||coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||qrank(a.qualite)-qrank(b.qualite)||coll.compare(a.qualite,b.qualite);
+const tieCmp=(a,b)=>brank(a.marque)-brank(b.marque)||coll.compare(a.marque,b.marque)||mrank(a.modele)-mrank(b.modele)||coll.compare(a.modele,b.modele)||prank(a.reparation)-prank(b.reparation)||coll.compare(a.reparation,b.reparation)||qrank(a.qualite)-qrank(b.qualite)||coll.compare(a.qualite,b.qualite)||coll.compare(a.notes,b.notes);
 // Sidebar group: "Série S", "iPhone 13"…
 const fam=m=>{if(/^Galaxy Note/i.test(m))return 'Série Note';let x=m.match(/^Galaxy ([A-Z])\d/i)||m.match(/^Galaxy (Z)\b/i);if(x)return 'Série '+x[1].toUpperCase();x=m.match(/^iPhone (\d+)/i);if(x)return +x[1]<11?'Anciens iPhone':'iPhone '+x[1];if(/^iPhone (X|SE$)/i.test(m))return 'Anciens iPhone';if(/^iPhone Air/i.test(m))return 'iPhone 17';x=m.match(/^iPhone \D+/i);return x?m.replace(/\s*\(.*$/,''):''};
 
@@ -444,6 +459,29 @@ function xlsxBlob(list){
   ['xl/styles.xml',styles],
   ['xl/worksheets/sheet1.xml',sheet]]);
 }
+// Supplier phone list: "28X 13 PRO 128 AB 300€" -> iPhone 13 Pro, 128 Go, PARFAIT / AB, price + extra. eSIM lines skipped.
+// One line per model, condition and storage (storage in Notes); a pasted price replaces the one on that line.
+const parsePhone=l=>{const m=l.trim().match(/^(?:\d+\s*x\s*)?(.+?)\s+(\d+)\s*(go|gb|to|tb)?(?:\s+(ab|bc|b)\b)?(\s+esim)?\s+(\d+(?:[.,]\d+)?)\s*€?$/i);if(!m||!(m[4]||m[5]))return null;
+ const mod=m[1].toUpperCase().replace(/^IPHONE\s+/,''),name=/^17 AIR$|^AIR$/.test(mod)?'iPhone Air':'iPhone '+mod.replace(/\+$/,' Plus').replace('PRO MAX','Pro Max').replace('PRO','Pro').replace('MINI','mini').replace('PLUS','Plus');
+ return {modele:name,go:m[2]+(/^t/i.test(m[3]||'')?' To':' Go'),q:{AB:GRADES[0],B:GRADES[1],BC:GRADES[2]}[(m[4]||'').toUpperCase()],esim:!!m[5],prix:num(m[6])}};
+console.assert(parsePhone('28X 13 PRO 128 AB 300€').modele==='iPhone 13 Pro'&&parsePhone('3X 16+ 128 BC 520€').modele==='iPhone 16 Plus'&&parsePhone('2X 15 128 AB ESIM 340€').esim&&parsePhone('1X 17 AIR 256 ESIM 650€').esim&&!parsePhone('rien'),'parsePhone');
+$('paste').addEventListener('click',()=>{$('pasteBox').hidden=false;$('pasteTxt').focus()});
+$('pasteCancel').addEventListener('click',()=>{$('pasteBox').hidden=true});
+$('pasteForm').addEventListener('submit',e=>{
+ e.preventDefault();const add=num($('pasteAdd').value);let n=0,es=0,bad=0;const tel=r=>!coll.compare(T(r.reparation),'Téléphone');
+ const L=$('pasteTxt').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>parsePhone(l)||(bad++,null)).filter(Boolean).filter(x=>!x.esim||(es++,false)).sort((a,b)=>parseInt(a.go)-parseInt(b.go));
+ if(!L.length){toast(bad?`Aucune ligne reconnue (${bad}). Exemple : 28X 13 PRO 128 AB 300€`:'Rien à importer');return}
+ push();
+ for(const x of L){
+  const mine=rows.filter(r=>T(r.marque)==='Apple'&&T(r.modele)===x.modele&&tel(r)&&T(r.qualite)===x.q);
+  let r=mine.find(r=>T(r.notes)===x.go)||mine.find(r=>!T(r.notes));
+  if(!r){r={...blank(),marque:'Apple',modele:x.modele,reparation:'Téléphone',qualite:x.q};rows.push(r)}
+  r.notes=x.go;r.vente=String(x.prix+add).replace('.',',');n++;
+ }
+ save();render();$('pasteBox').hidden=true;$('pasteTxt').value='';
+ toast(`${n} prix importés${es?`, ${es} eSIM ignorés`:''}${bad?`, ${bad} lignes non reconnues`:''}`,doUndo);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pasteBox').hidden)$('pasteBox').hidden=true});
 $('csv').addEventListener('click',()=>{const v=[...rows].sort(tieCmp);dl(`prix-${dayStr()}.xlsx`,xlsxBlob(v));toast(`${v.length} prix exportés dans Excel`)});
 // Printed price sheet: the search results, or the whole brand, one block per model.
 $('pdf').addEventListener('click',()=>{
