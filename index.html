@@ -71,7 +71,7 @@ input.t:focus{background:var(--tile);outline:2px solid var(--ink);outline-offset
 .back{display:none;margin:0 0 10px -8px}
 .list{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
 .pane{container-type:inline-size}
-.phd,.pr{display:grid;grid-template-columns:minmax(200px,1.8fr) 124px 108px 88px minmax(100px,1fr) minmax(100px,1fr) minmax(120px,1.2fr) 44px;align-items:center}
+.phd,.pr{display:grid;grid-template-columns:minmax(200px,1.6fr) 124px minmax(150px,1fr) minmax(130px,1fr) minmax(140px,1.3fr) 44px;align-items:center}
 .phd{background:var(--tile);font-size:12.5px;font-weight:600;color:var(--mut)}
 .phd span{padding:10px 12px}
 .phd .r{text-align:right}
@@ -113,12 +113,12 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
 /* Narrow sheet: no sideways scroll. Line 1 = fault and prices, line 2 = details in small type. */
 @container (max-width:900px){
  .phd{display:none}
- .pr{grid-template-columns:minmax(110px,1.3fr) minmax(96px,.8fr) minmax(90px,.7fr) minmax(70px,.5fr) 40px;grid-template-areas:"p v a g x" "q f n n n";padding-bottom:6px}
- .c.p{grid-area:p}.c.v{grid-area:v}.c.a{grid-area:a}.mgc{grid-area:g}.c.q{grid-area:q}.c.f{grid-area:f}.c.n{grid-area:n}.del{grid-area:x;opacity:1}
+ .pr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"p p v x" "q f n n";padding-bottom:6px}
+ .c.p{grid-area:p}.c.v{grid-area:v}.c.q{grid-area:q}.c.f{grid-area:f}.c.n{grid-area:n}.del{grid-area:x;opacity:1}
  .c.q input,.c.f input,.c.n input{height:30px;font-size:13px;color:var(--mut)}
 }
 @container (max-width:520px){
- .pr{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"p p x" "v a g" "q f n"}
+ .pr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"p p x" "v q q" "f n n"}
  .del{justify-self:end}
 }
 @media(max-width:1100px){.tools .tx{display:none}.tools .btn{padding:0 11px}}
@@ -214,6 +214,7 @@ body>*:not(#printout){display:none!important}
 </div>
 <script src="supabase.js"></script>
 <script src="catalogue.js"></script>
+<script src="utopya.js"></script>
 <script>
 {
 const KEY='prix-tel-v1';
@@ -231,7 +232,8 @@ const blank=()=>({id:uid(),marque:'',modele:'',reparation:'',qualite:'',ref:'',a
 const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
 const MARQUES=['Apple','Samsung','Xiaomi','Google','Huawei','Oppo','OnePlus','Honor','Motorola','Sony'];
 const PANNES=['Téléphone','Écran','Batterie','Connecteur de charge','Vitre arrière','Caméra arrière','Caméra avant','Lentille caméra arrière','Haut-parleur','Écouteur interne','Micro','Bouton power','Bouton volume','Bouton home','Boutons','Vibreur','Lecteur SIM','Face ID','Micro-soudure Face ID','Micro-soudure FPC','Désoxydation','Récupération de données','Extraction de données','Restauration usine'];
-const QUAL=['Original','Premium','Eco'];
+const GRADES=['Parfait','Bon état (AB)','État correct (B/C)'];
+const QUAL=[...GRADES,'Original','Premium','Eco'];
 const qrank=x=>{const j=QUAL.findIndex(y=>!coll.compare(y,x));return j<0?9:j};
 const prank=p=>{const j=PANNES.findIndex(x=>!coll.compare(x,p));return j<0?99:j};
 const brank=b=>{const j=MARQUES.findIndex(x=>!coll.compare(x,b));return j<0?99:j};
@@ -299,10 +301,9 @@ function renderSide(){
  try{localStorage.setItem('prix-ui-brand',brand);model==null?localStorage.removeItem('prix-ui-model'):localStorage.setItem('prix-ui-model',model)}catch(e){}
 }
 
-const marge=r=>{if(!T(r.achat)||!T(r.vente))return '';const m=num(r.vente)-num(r.achat);return `<span class="mg${m<0?' neg':''}">${m>0?'+':''}${eur(m)}</span>`};
 const field=(r,k,l,cls,extra='')=>`<label class="c ${cls}" data-l="${l}"><input data-k="${k}" value="${esc(r[k])}" aria-label="${l}" autocomplete="off" spellcheck="false"${extra}>${cls.includes('m')?'<span class="cur">€</span>':''}</label>`;
-const priceRow=r=>`<div class="pr" data-id="${esc(r.id)}">${field(r,'reparation','Panne','p',' list="dl-reparation" placeholder="Panne"')}${field(r,'vente','Prix client','m v',' inputmode="decimal" placeholder="Prix client"')}${field(r,'achat','Prix achat','m a',' inputmode="decimal" placeholder="Achat"')}<div class="mgc" data-l="Marge">${marge(r)}</div>${field(r,'qualite','Qualité','q',' placeholder="Qualité"')}${field(r,'ref','Réf. Utopya','f',' placeholder="Réf. Utopya"')}${field(r,'notes','Notes','n',' placeholder="Notes"')}<button class="del" data-del aria-label="Supprimer ${esc(T(r.reparation)||'cette ligne')}" title="Supprimer">×</button></div>`;
-const HEAD='<div class="phd" aria-hidden="true"><span>Panne</span><span class="r">Prix client</span><span class="r">Achat</span><span class="r">Marge</span><span>Qualité</span><span>Réf. Utopya</span><span>Notes</span><span></span></div>';
+const priceRow=r=>`<div class="pr" data-id="${esc(r.id)}">${field(r,'reparation','Panne','p',' list="dl-reparation" placeholder="Panne"')}${field(r,'vente','Prix client','m v',' inputmode="decimal" placeholder="Prix client"')}${field(r,'qualite','Qualité','q',' placeholder="Qualité"')}${field(r,'ref','Réf. Utopya','f',' placeholder="Réf. Utopya"')}${field(r,'notes','Notes','n',' placeholder="Notes"')}<button class="del" data-del aria-label="Supprimer ${esc(T(r.reparation)||'cette ligne')}" title="Supprimer">×</button></div>`;
+const HEAD='<div class="phd" aria-hidden="true"><span>Panne</span><span class="r">Prix client</span><span>Qualité</span><span>Réf. Utopya</span><span>Notes</span><span></span></div>';
 const FOOT=()=>`<div class="foot"><span>Enregistré automatiquement sur ce PC.<button class="lnk" id="bk">Sauvegarder</button><button class="lnk" id="rs">Restaurer</button><button class="lnk" id="logout"${user?'':' hidden'}>Déconnexion</button></span><span class="keys"><kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Ctrl</kbd>+<kbd>N</kbd> nouvelle panne · <kbd>Ctrl</kbd>+<kbd>F</kbd> rechercher</span></div>`;
 const BACK='<button class="btn ghost back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Modèles</button>';
 
@@ -328,7 +329,7 @@ function addPrice(focusKey='reparation'){
 }
 function addModel(name){
  name=T(name);adding=null;if(!name){render();return}
- if(!modelsOf(brand).some(x=>x[0]===name)){push();for(const p of SEED_P)rows.push({...blank(),marque:brand,modele:name,reparation:p});save()}
+ if(!modelsOf(brand).some(x=>x[0]===name)){push();for(const p of SEED_P)for(const g of p==='Téléphone'?GRADES:[''])rows.push({...blank(),marque:brand,modele:name,reparation:p,qualite:g});save()}
  model=name;q='';$('q').value='';view='pane';render();
  document.querySelector('#pane [data-k=vente]')?.focus();
 }
@@ -365,7 +366,6 @@ const rowOf=el=>rows.find(x=>x.id===el.closest('[data-id]')?.dataset.id);
 pane.addEventListener('focusin',e=>{if(e.target.dataset.k)before=JSON.stringify(rows)});
 pane.addEventListener('input',e=>{
  const k=e.target.dataset.k;if(!k)return;const r=rowOf(e.target);r[k]=e.target.value;saveSoon();
- if(MONEY.includes(k))e.target.closest('.pr').querySelector('.mgc').innerHTML=marge(r);
  if(k==='vente'){renderSide();const m=$('meta');if(m&&!q){const rs=rows.filter(inModel),f=rs.filter(x=>T(x.vente)).length;m.textContent=`${rs.length} panne${rs.length>1?'s':''} · ${f} prix client rempli${f>1?'s':''}`}}
 });
 pane.addEventListener('change',e=>{
@@ -426,13 +426,13 @@ function zipBlob(files){
 }
 function xlsxBlob(list){
  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
- const head=[...COLS.map(c=>c[1]),'Marge'],L=i=>String.fromCharCode(65+i);
+ const XC=COLS.filter(c=>c[0]!=='achat'),head=XC.map(c=>c[1]),L=i=>String.fromCharCode(65+i);
  const S=(ref,v,s)=>`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`,N=(ref,v,s)=>`<c r="${ref}" s="${s}"><v>${v}</v></c>`;
  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border/><border><bottom style="thin"><color rgb="FFD0D0D0"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"/></cellXfs></styleSheet>`;
  const out=[`<row r="1">${head.map((h,i)=>S(L(i)+1,h,1)).join('')}</row>`];
  list.forEach((r,j)=>{const n=j+2;
-  out.push(`<row r="${n}">${COLS.map(([k],i)=>MONEY.includes(k)&&T(r[k])?N(L(i)+n,num(r[k]),2):S(L(i)+n,r[k],2)).join('')}${T(r.achat)&&T(r.vente)?N(L(COLS.length)+n,+(num(r.vente)-num(r.achat)).toFixed(2),2):S(L(COLS.length)+n,'',2)}</row>`)});
- const W=[12,22,22,14,16,12,12,30,10];
+  out.push(`<row r="${n}">${XC.map(([k],i)=>MONEY.includes(k)&&T(r[k])?N(L(i)+n,num(r[k]),2):S(L(i)+n,r[k],2)).join('')}</row>`)});
+ const W=[12,22,26,18,18,12,30];
  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((_,i)=>`<col min="${i+1}" max="${i+1}" width="${W[i]||14}" customWidth="1"/>`).join('')}</cols><sheetData>${out.join('')}</sheetData></worksheet>`;
  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
  return zipBlob([
@@ -447,8 +447,8 @@ $('csv').addEventListener('click',()=>{const v=[...rows].sort(tieCmp);dl(`prix-$
 // Printed price sheet: the search results, or the whole brand, one block per model.
 $('pdf').addEventListener('click',()=>{
  const v=q?results():rows.filter(r=>T(r.marque)===brand).sort(tieCmp);let k=null,b='';
- for(const r of v){const g=T(r.marque)+' '+T(r.modele);if(g!==k){b+=`<tr class="g"><td colspan="4">${esc(g)}</td></tr>`;k=g}b+=`<tr><td>${esc(r.reparation)}</td><td>${esc(r.qualite)}</td><td class="r">${T(r.achat)?eur(num(r.achat)):''}</td><td class="r"><b>${T(r.vente)?eur(num(r.vente)):''}</b></td></tr>`}
- $('printout').innerHTML=`<h2>Tarifs ${q?'· recherche « '+esc(q)+' »':esc(brand)} · ${new Date().toLocaleDateString('fr-FR')}</h2><table><thead><tr><th>Panne</th><th>Qualité</th><th class="r">Achat</th><th class="r">Prix client</th></tr></thead><tbody>${b}</tbody></table>`;
+ for(const r of v){const g=T(r.marque)+' '+T(r.modele);if(g!==k){b+=`<tr class="g"><td colspan="3">${esc(g)}</td></tr>`;k=g}b+=`<tr><td>${esc(r.reparation)}</td><td>${esc(r.qualite)}</td><td class="r"><b>${T(r.vente)?eur(num(r.vente)):''}</b></td></tr>`}
+ $('printout').innerHTML=`<h2>Tarifs ${q?'· recherche « '+esc(q)+' »':esc(brand)} · ${new Date().toLocaleDateString('fr-FR')}</h2><table><thead><tr><th>Panne</th><th>Qualité</th><th class="r">Prix client</th></tr></thead><tbody>${b}</tbody></table>`;
  try{print()}catch(e){toast("Impression impossible dans ce navigateur")}
 });
 const rsf=document.createElement('input');rsf.type='file';rsf.id='rsf';rsf.accept='.json,application/json';rsf.hidden=true;document.body.append(rsf);
@@ -572,6 +572,23 @@ if(!locked&&window.SEB117&&+(localStorage.getItem('prix-import')||0)<1){
   if(!T(r.vente))r.vente=prix.replace('.',',');
  }
  save();try{localStorage.setItem('prix-import','1')}catch(e){}
+}
+// Phone price in three conditions: the single "Téléphone" line becomes "Parfait", two lines are added next to it.
+if(!locked&&+(localStorage.getItem('prix-grades')||0)<1){
+ const have=new Set(rows.map(r=>r.id));
+ for(const r of rows.filter(r=>!coll.compare(T(r.reparation),'Téléphone')&&!T(r.qualite))){
+  r.qualite=GRADES[0];
+  for(const g of GRADES.slice(1)){const id=seedId(r.marque,r.modele,'Téléphone',g);if(!have.has(id))rows.push({...blank(),id,marque:r.marque,modele:r.modele,reparation:'Téléphone',qualite:g})}
+ }
+ save();try{localStorage.setItem('prix-grades','1')}catch(e){}
+}
+// Utopya refs (utopya.js) go into "Réf. Utopya" once per PC, only where the field is empty.
+// A screen line takes the ref of its quality (Original / Premium / Eco); other lines the ref with no quality.
+if(!locked&&window.UTOPYA&&+(localStorage.getItem('prix-refs')||0)<1){
+ const key=(...a)=>a.map(x=>fold(T(x))).join('|'),M=new Map();
+ for(const l of window.UTOPYA.trim().split('\n')){const [b,m,pa,q,ref]=l.split('|');M.set(key(b,m,pa,q),ref)}
+ for(const r of rows)if(!T(r.ref)){const ref=M.get(key(r.marque,r.modele,r.reparation,r.qualite));if(ref)r.ref=ref}
+ save();try{localStorage.setItem('prix-refs','1')}catch(e){}
 }
 render();
 startSync();
