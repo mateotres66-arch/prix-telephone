@@ -158,7 +158,7 @@ body>*:not(#printout){display:none!important}
   <img src="icon-192.png" alt="" width="88" height="88">
   <h2>Installer Prix téléphone</h2>
   <p>L'application s'installe sur ce PC en un clic. Elle aura son icône, sa propre fenêtre et fonctionnera même sans internet.</p>
-  <button class="btn pri big" id="instBtn" hidden>Installer sur ce PC</button>
+  <button class="btn pri big" id="instBtn">Installer sur ce PC</button>
   <p class="how" id="instHow"></p>
   <button class="lnk" id="instSkip">Continuer dans le navigateur</button>
  </div>
@@ -493,15 +493,16 @@ const box=$('inst'),btn=$('instBtn'),how=$('instHow'),skip=$('instSkip'),h2=box.
 let ev=null;
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),mobile=/Android|iPhone|iPad/.test(ua);
 const installed=()=>{ev=null;btn.hidden=true;h2.textContent="L'application est installée";intro.textContent=mobile?"Ouvre « Prix téléphone » depuis l'écran d'accueil de ton téléphone.":"Ouvre « Prix téléphone » depuis le menu Démarrer (ou l'icône sur le bureau). Tu peux fermer cet onglet.";how.textContent='';skip.textContent='Rester dans le navigateur';box.hidden=false};
-const manual=()=>{if(ev||!btn.hidden)return;how.textContent=ios?"Sur iPhone : touche le bouton Partager de Safari, puis « Sur l'écran d'accueil ».":/Firefox/.test(ua)?"Firefox ne sait pas installer d'application : ouvre ce lien avec Google Chrome ou Microsoft Edge.":"Si l'application est déjà installée, ouvre « Prix téléphone » depuis le menu Démarrer. Sinon, clique sur l'icône d'installation à droite de la barre d'adresse."};
+// Shown when the browser gave no install prompt (not supported, refused, or already installed).
+const manual=()=>{how.textContent=ios?"Sur iPhone : touche le bouton Partager de Safari, puis « Sur l'écran d'accueil ».":/Firefox/.test(ua)?"Firefox ne sait pas installer d'application : ouvre ce lien avec Google Chrome ou Microsoft Edge.":/Android/.test(ua)?"Ouvre le menu ⋮ de Chrome, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».":/Edg\//.test(ua)?"Dans Edge : menu ··· en haut à droite, puis « Applications », puis « Installer ce site en tant qu'application ». Si l'application est déjà installée, ouvre « Prix téléphone » depuis le menu Démarrer.":"Dans Chrome : clique sur l'icône d'installation à droite de la barre d'adresse, ou menu ⋮, puis « Caster, enregistrer et partager », puis « Installer la page en tant qu'application ». Si l'application est déjà installée, ouvre « Prix téléphone » depuis le menu Démarrer."};
 skip.addEventListener('click',()=>{box.hidden=true});
 if(!inApp){
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;btn.hidden=false;how.textContent=''});
- btn.addEventListener('click',async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;if(r.outcome==='accepted')installed();else{ev=null;btn.hidden=true;manual()}});
+ // The button is always there: one-click install when the browser offers it, otherwise the steps for this browser.
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;how.textContent=''});
+ btn.addEventListener('click',async()=>{if(!ev){manual();return}ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')installed();else manual()});
  addEventListener('appinstalled',installed);
  box.hidden=false;
  navigator.getInstalledRelatedApps?.().then(a=>{if(a.length)installed()}).catch(()=>{});
- setTimeout(manual,1500);
  if(mobile)btn.textContent='Installer sur ce téléphone';
 }
 }
